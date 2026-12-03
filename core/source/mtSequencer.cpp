@@ -1865,6 +1865,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 player.track[row].actual_pos = startPos;
                 player.track[row].passCount++;
+                if (!player.breakPattern)
+                    player.track[row].conditionFxPhase++;
 
                 if (player.track[row].performanceSourcePattern != -1)
                 {
@@ -1898,6 +1900,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 reset_actual_pos(row);
                 player.track[row].passCount++;
+                if (!player.breakPattern)
+                    player.track[row].conditionFxPhase++;
 
                 if (player.track[row].performanceSourcePattern != -1)
                 {
@@ -1917,6 +1921,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 player.track[row].actual_pos_absolute = 0;
                 player.track[row].passCount++;
+                if (!player.breakPattern)
+                    player.track[row].conditionFxPhase++;
                 if (row == kAllTracks - 1)
                 {
                     player.endOfPattern = true;
@@ -1941,6 +1947,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
                 {
                     player.track[row].actual_pos_absolute = 0;
                     player.track[row].passCount++;
+                if (!player.breakPattern)
+                    player.track[row].conditionFxPhase++;
                     if (row == kAllTracks - 1)
                     {
                         player.endOfPattern = true;
@@ -2305,6 +2313,48 @@ AUDIO_CORE_RAM void Sequencer::resetChanceState(void)
         player.track[row].passCount = 0;
         player.track[row].lastCondFired = true;
     }
+
+    resetPatternFlowTrackState();
+}
+
+AUDIO_CORE_RAM void Sequencer::resetPatternFlowTrackState(void)
+{
+    for (int row = 0; row < kAllTracks; row++)
+    {
+        strPlayer::strPlayerTrack& track = player.track[row];
+        track.conditionFxPhase = 0;
+        track.conditionFxEvaluated = false;
+        track.conditionFxResult = true;
+        track.pendingStepJump = false;
+        track.pendingStepJumpDestination = 0;
+    }
+}
+
+AUDIO_CORE_RAM bool Sequencer::evaluateConditionFx(uint8_t row, uint8_t value)
+{
+    assert(row < kAllTracks);
+    const uint32_t phase = player.track[row].conditionFxPhase;
+
+    if (value <= 100)
+        return utilMathRandom::random(0, fx.CHANCE_PROB_MAX) < value;
+
+    if (value >= 101 && value <= 136)
+    {
+        const uint8_t idx = value - 101;
+        const uint8_t playCount = 1 + idx / 6;
+        const uint8_t skipCount = 1 + idx % 6;
+        return (phase % (playCount + skipCount)) < playCount;
+    }
+
+    if (value >= 137 && value <= 172)
+    {
+        const uint8_t idx = value - 137;
+        const uint8_t skipCount = 1 + idx / 6;
+        const uint8_t playCount = 1 + idx % 6;
+        return (phase % (skipCount + playCount)) >= skipCount;
+    }
+
+    return true;
 }
 
 AUDIO_CORE_RAM bool Sequencer::evaluateChanceFx(uint8_t row, uint8_t value)
