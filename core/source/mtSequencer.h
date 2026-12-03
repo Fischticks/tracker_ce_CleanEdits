@@ -999,23 +999,6 @@ class Sequencer
         p->rezerwa1 = value - 1;
     }
 
-    // Pattern Change is stored in rezerwa4: 0 = Normal, 1 = Cond.Reset.
-    // Invalid/reserved values safely fall back to Normal.
-    static constexpr uint8_t kPatternChangeNormal = 0;
-    static constexpr uint8_t kPatternChangeConditionReset = 1;
-    static uint8_t getPatternChange(const strPattern* p)
-    {
-        return p->rezerwa4 == kPatternChangeConditionReset
-                 ? kPatternChangeConditionReset
-                 : kPatternChangeNormal;
-    }
-    static void setPatternChange(strPattern* p, uint8_t mode)
-    {
-        p->rezerwa4 = mode == kPatternChangeConditionReset
-                        ? kPatternChangeConditionReset
-                        : kPatternChangeNormal;
-    }
-
 #ifdef MOD_PATTERN_BPM
     // Per-pattern BPM, stored in strPattern::rezerwa2/rezerwa3 (little endian). 0 = OFF (use Project BPM).
     static constexpr uint16_t kPatternBpmMin = 10;
