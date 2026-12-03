@@ -368,7 +368,14 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                 // Keep an already completed preload when it matches the current queue target.
                 // Re-request only when the requested destination is not the buffer contents.
                 if (!newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern))
-                    loadNextPattern(player.sequencialSwitch_pattern);
+                {
+                    // If this target has already been requested and the File Manager is
+                    // still working on a load, retain that request instead of restarting it.
+                    // A destination edit clears sequencialSwitch_loaded, allowing the new
+                    // target to replace an older in-flight request.
+                    if (!player.sequencialSwitch_loaded || !newFileManager.isPatternLoading())
+                        loadNextPattern(player.sequencialSwitch_pattern);
+                }
                 player.sequencialSwitch_loaded = true;
             }
         }
