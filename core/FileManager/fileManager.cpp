@@ -326,6 +326,16 @@ void cFileManager::loadWorkspacePattern(uint8_t index)
 {
     assert(index > 0);
 
+    // Coalesce repeated requests for the same destination. In particular, the sequencer
+    // may reach another physical boundary while the asynchronous preload is still active;
+    // restarting that same request would keep clearing the ready marker and could starve
+    // the transition indefinitely.
+    if (preloadedPattern == index || requestedPattern == index ||
+        (currentOperation == fmLoadWorkspacePattern && currentPattern == index))
+    {
+        return;
+    }
+
     preloadedPattern = 0;
     requestedPattern = index;
 }
