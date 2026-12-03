@@ -1024,12 +1024,15 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
 
             if (_fx->type != fx.FX_TYPE_NONE)
             {
-                uint8_t name = interfaceGlobals.fxIdToName(_fx->type);
-                name += value;
+                const uint8_t currentName = interfaceGlobals.fxIdToName(_fx->type);
+                const int16_t nextName = clamp<int16_t>(
+                  static_cast<int16_t>(currentName) + value,
+                  0,
+                  FX_COUNT - FX_COUNT_HIDDEN_FXes - 1);
 
                 uint8_t previousType = _fx->type;
 
-                _fx->type = clamp<int>(interfaceGlobals.fxNameToId(name), 0, 47);
+                _fx->type = interfaceGlobals.fxNameToId(nextName);
 
                 if (previousType != _fx->type && !isMultiSelection())
                 {
