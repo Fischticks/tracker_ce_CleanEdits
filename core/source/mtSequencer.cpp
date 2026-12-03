@@ -2046,8 +2046,38 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             break;
     }
 
+    bool didPatternLengthRestart = false;
+    if (row == kAllTracks - 1 && player.patternLengthRestartPending &&
+        !player.breakPattern && !player.sequencialSwitch_isArmed)
+    {
+        // Apply an active length edit after the current step has completed and all tracks
+        // have advanced. Restart the physical clock without emitting Condition Reset.
+        player.patternLengthRestartPending = false;
+        player.globalPos = 0;
+        player.patternPosition = 0;
+        player.masterLengthCyclesCompleted = 0;
+        player.masterLengthInitialPartialCycle = false;
+        player.conditionResetEvent = false;
+
+        for (uint8_t trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
+        {
+            strPlayer::strPlayerTrack& track = player.track[trackIdx];
+            track.actual_pos = 0;
+            track.actual_pos_absolute = 0;
+            track.conditionFxPhase = 0;
+            track.conditionFxEvaluated = false;
+            track.conditionFxResult = true;
+            track.pendingStepJump = false;
+            track.pendingStepJumpDestination = 0;
+            if (isCustomPlayMode(trackIdx))
+                applyRowCustomFx(trackIdx, 0);
+        }
+        didPatternLengthRestart = true;
+    }
+
     const bool isPhysicalBoundary =
-      !player.breakPattern && player.patternPosition > currentPattern->track[0].length;
+      !didPatternLengthRestart && !player.breakPattern &&
+      player.patternPosition > currentPattern->track[0].length;
     const bool willConditionReset =
       isPhysicalBoundary && !player.selectionMode && !player.performanceMode &&
       !player.masterLengthInitialPartialCycle &&
