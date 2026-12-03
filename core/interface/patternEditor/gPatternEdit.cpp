@@ -1731,10 +1731,10 @@ void cPatternEditor::showActualParamOnBar(bool forceShow)
                                    .step[trackerPattern.actualStep]
                                    .fx[1 - (editParam - 2)];
             uint8_t type_temp = interfaceGlobals.fxIdToName(stepFx.type);
-            if (type_temp == 0 || type_temp >= FX_MAX)
+            if (type_temp == 0 || type_temp >= FX_COUNT)
             {
                 uint8_t lastUsedFx = getPreviousUsedFx();
-                if (lastUsedFx < FX_MAX)
+                if (lastUsedFx < FX_COUNT - FX_COUNT_HIDDEN_FXes)
                 {
                     type_temp = lastUsedFx;
                 }
