@@ -424,6 +424,10 @@ void cFileManager::checkVersionAndTranslate(Sequencer::strPattern* pattern)
             pattern->rezerwa2 = 0;
             pattern->rezerwa3 = 0;
         }
+        // Pattern Change is introduced in the shared version-10 format.
+        // This migration is independent of MOD_PATTERN_BPM.
+        if (sourceVersion < 10)
+            pattern->rezerwa4 = 0;
 
         for (uint8_t i = 0; i < 4; i++)
         {
