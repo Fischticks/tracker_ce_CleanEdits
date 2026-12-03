@@ -340,10 +340,13 @@ void cShiftPattern::changeSelectedValue(int16_t value)
         }
         case kColPatternChange:
         {
-            const uint8_t next = getPatternChange() == Sequencer::kPatternChangeNormal
-                                   ? Sequencer::kPatternChangeConditionReset
-                                   : Sequencer::kPatternChangeNormal;
-            setPatternChange(next);
+            const int16_t next = clamp<int>((int)getPatternChange() + value,
+                                            Sequencer::kPatternChangeNormal,
+                                            Sequencer::kPatternChangeConditionReset);
+            if (next != getPatternChange())
+            {
+                setPatternChange(next);
+            }
             break;
         }
 #ifdef MOD_PATTERN_BPM
