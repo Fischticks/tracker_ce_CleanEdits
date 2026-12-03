@@ -188,6 +188,9 @@ class Sequencer
             FX_TYPE_R8,
             FX_TYPE_R9,
 
+            // Preserve all stock IDs (0–50); custom control FX use the reserved extension IDs.
+            FX_TYPE_STEP_JUMP = 51,
+            FX_TYPE_CONDITION = 52,
         };
 
         enum enRollPeriod
