@@ -384,6 +384,12 @@ class Sequencer
         // Actual pattern timeline, independent of track-local Performance loops.
         uint16_t patternPosition = 0;
 
+        // Master Length progress is counted in completed natural physical pattern cycles.
+        uint8_t masterLengthCyclesCompleted = 0;
+        uint8_t masterLengthActive = 1;
+        bool masterLengthInitialPartialCycle = false;
+        bool conditionResetEvent = false;
+
         bool breakPattern = 0; // stops pattern after current step
         bool endOfPattern = false;
 
