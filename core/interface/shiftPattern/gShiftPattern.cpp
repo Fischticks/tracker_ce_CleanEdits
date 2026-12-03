@@ -247,7 +247,7 @@ void cShiftPattern::refreshValues(bool force)
         shownPatternChange = patternChange;
         snprintf(patternChangeText, sizeof(patternChangeText), "%s",
                  patternChange == Sequencer::kPatternChangeConditionReset ? "Cond.Reset" : "Normal");
-        display.setControlText(label[kColPatternChange], "Pattern Chg");
+        display.setControlText(label[kColPatternChange], "Pat Change");
         display.setControlText2(label[kColPatternChange], patternChangeText);
         display.refreshControl(label[kColPatternChange]);
         display.setControlValue(barControl[4], barPatternChange(patternChange));
