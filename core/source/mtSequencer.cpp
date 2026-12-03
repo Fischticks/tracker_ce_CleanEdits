@@ -302,6 +302,8 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 
         //		playerRow.micromove.isActive = 0;
         playerRow.cancelStep = 0;
+        playerRow.conditionFxEvaluated = false;
+        playerRow.conditionFxResult = true;
     }
 
     //	******************************************************************************
@@ -434,7 +436,9 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         uint8_t setBreakPattern = 0;
         uint8_t offsetValue = 0;
 
-        // pętla na potrzeby wszechnadrzędnego FX_TYPE_CHANCE
+        // Evaluate control conditions before any dependent FX. Both scans use the same
+        // cached per-step results; Condition FX never reads or mutates stock Chance state.
+        const bool patternFlowEnabled = !player.selectionMode && !player.performanceMode;
         bool chanceEvaluated = false;
         for (int8_t fxIndex = 1; fxIndex >= 0; fxIndex--)
         {
@@ -442,7 +446,6 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 
             switch (_fx.type)
             {
-
                 case fx.FX_TYPE_CHANCE:
                     killFxOnSlot(row, fxIndex);
                     atLeastOneFx = 1;
@@ -453,7 +456,21 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                         if (!evaluateChanceFx(row, _fx.value))
                             playerRow.cancelStep = 1;
                     }
+                    break;
 
+                case fx.FX_TYPE_CONDITION:
+                    killFxOnSlot(row, fxIndex);
+                    atLeastOneFx = 1;
+
+                    // The reverse slot scan gives FX column 1 precedence when both slots
+                    // contain Condition FX. Consume all control FX, but evaluate only one.
+                    if (patternFlowEnabled && !playerRow.conditionFxEvaluated)
+                    {
+                        playerRow.conditionFxEvaluated = true;
+                        playerRow.conditionFxResult = evaluateConditionFx(row, _fx.value);
+                        if (!playerRow.conditionFxResult)
+                            playerRow.cancelStep = 1;
+                    }
                     break;
             }
         }
@@ -526,6 +543,20 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             uint8_t ccIndex = 0;
             switch (_fx.type)
             {
+                case fx.FX_TYPE_STEP_JUMP:
+                {
+                    killFxOnSlot(row, fxIndex);
+                    atLeastOneFx = 1;
+
+                    // Reverse scan order preserves column 1 precedence if both slots jump.
+                    if (patternFlowEnabled && playerRow.conditionFxResult &&
+                        !playerRow.pendingStepJump && _fx.value >= 1 && _fx.value <= 128)
+                    {
+                        playerRow.pendingStepJump = true;
+                        playerRow.pendingStepJumpDestination = _fx.value - 1;
+                    }
+                    break;
+                }
 
                 case fx.FX_TYPE_MICROMOVE:
                 {
