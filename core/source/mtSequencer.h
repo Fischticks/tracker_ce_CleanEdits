@@ -489,6 +489,13 @@ class Sequencer
             uint32_t passCount = 0;
             bool lastCondFired = true;
 
+            // Pattern Flow Control state is deliberately separate from stock Chance state.
+            uint32_t conditionFxPhase = 0;
+            bool conditionFxEvaluated = false;
+            bool conditionFxResult = true;
+            bool pendingStepJump = false;
+            uint8_t pendingStepJumpDestination = 0;
+
             struct strRollFx
             {
                 uint8_t isOn = 0;
@@ -1013,6 +1020,8 @@ class Sequencer
     void reset_actual_pos(uint8_t row, uint8_t delta = 0);
     void resetChanceState(void);
     bool evaluateChanceFx(uint8_t row, uint8_t value);
+    void resetPatternFlowTrackState(void);
+    bool evaluateConditionFx(uint8_t row, uint8_t value);
 
     void play_microStep(int row);
     void inc_uStep(uint8_t row);
