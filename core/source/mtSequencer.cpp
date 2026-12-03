@@ -2464,6 +2464,7 @@ AUDIO_CORE_RAM void Sequencer::resetPatternFlowTrackState(void)
     player.masterLengthActive = getPatternMasterLength(currentPattern);
     player.masterLengthInitialPartialCycle = false;
     player.conditionResetEvent = false;
+    player.patternLengthRestartPending = false;
 
     for (int row = 0; row < kAllTracks; row++)
     {
@@ -4371,6 +4372,14 @@ bool Sequencer::copyCurrentPatternToBuff(uint8_t* destBuff)
       crcCalculator->calculate32bitCrc(destBuff, sizeof(Sequencer::strPattern) - sizeof(uint32_t));
 
     return true;
+}
+
+void Sequencer::requestPatternLengthRestart()
+{
+    DISABLE_GLOBAL_INTERRUPTS();
+    if (player.isPlay && !player.selectionMode && !player.performanceMode)
+        player.patternLengthRestartPending = true;
+    ENABLE_GLOBAL_INTERRUPTS();
 }
 
 void Sequencer::setCrcCalculator(CrcCalculator* crcCalculator)
