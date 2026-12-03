@@ -309,6 +309,14 @@ const char* const fxDescriptions[FX_COUNT] = {
     "\nAfter 057B, inversions:"
     "\n038: Maj/1st  059: Maj/2nd"
     "\n049: Min/1st  058: Min/2nd",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_STEP_JUMP,
+    "Destination: Track \n\n"
+    "Schedules the next step position for this track after the current step completes. "
+    "Values 1–128 select the destination step.",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_CONDITION,
+    "Destination: Track \n\n"
+    "Applies an independent probability or counted Play/Skip condition to this step. "
+    "Does not change note duration or stock Chance grouping.",
     // Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
     "Destination: Pattern \n\n"
     "Breaks current pattern playback and jumps to the next pattern.",
@@ -583,6 +591,14 @@ const char* const fxDescriptions[FX_COUNT] = {
     "\nAfter 057B, inversions:"
     "\n038: Maj/1st  059: Maj/2nd"
     "\n049: Min/1st  058: Min/2nd",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_STEP_JUMP,
+    "Destination: Track \n\n"
+    "Schedules the next step position for this track after the current step completes. "
+    "Values 1–128 select the destination step.",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_CONDITION,
+    "Destination: Track \n\n"
+    "Applies an independent probability or counted Play/Skip condition to this step. "
+    "Does not change note duration or stock Chance grouping.",
     // Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
     "Destination: Pattern \n\n"
     "Breaks current pattern playback and jumps to the next pattern.",
