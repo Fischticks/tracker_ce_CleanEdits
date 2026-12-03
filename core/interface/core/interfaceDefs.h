@@ -468,7 +468,7 @@ class InterfaceGlobals
                                                                   "f - CC F",
 #endif
                                                                   "0 - MIDI Chord",
-                                                                  "J - Step Jump",
+                                                                  "Q - Step Jump",
                                                                   "K - Condition FX",
                                                                   "x - Break pattern" };
 
