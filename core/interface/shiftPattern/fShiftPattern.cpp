@@ -48,8 +48,10 @@ void cShiftPattern::setPatternLength(uint8_t length)
 
     // The Pattern Editor's own setter: lengths of all eight sample tracks, cached length, cursor clamp and
     // the pattern's changed flag. Its display refresh is skipped because the editor is not on screen.
+    const uint8_t previousLength = getPatternLength();
     patternEditor.applyActualPatternLength(length - 1);
-    sequencer.requestPatternLengthRestart();
+    if (length != previousLength)
+        sequencer.requestPatternLengthRestart();
 }
 
 // Pattern divider: project setting mtProject.values.patternDiv, stored zero based (user value = stored + 1).
