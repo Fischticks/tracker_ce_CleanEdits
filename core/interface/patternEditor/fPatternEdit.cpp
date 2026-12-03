@@ -964,7 +964,11 @@ uint8_t cPatternEditor::getStepFx()
         selectedFx = fx_type;
 
     if (selectedFx == 0)
-        selectedFx = getPreviousUsedFx();
+    {
+        const uint8_t previousFx = getPreviousUsedFx();
+        if (previousFx < FX_COUNT - FX_COUNT_HIDDEN_FXes)
+            selectedFx = previousFx;
+    }
 
     return selectedFx;
 }
@@ -4492,7 +4496,7 @@ void cPatternEditor::lightUpPadBoard()
                                                             .step[trackerPattern.actualStep]
                                                             .fx[fx_index]
                                                             .type); // typ
-                            if (show_fx > FX_MAX)
+                            if (show_fx >= FX_COUNT)
                                 break;
                         }
                         else
