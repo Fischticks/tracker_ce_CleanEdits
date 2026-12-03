@@ -2425,6 +2425,43 @@ AUDIO_CORE_RAM bool Sequencer::evaluateChanceFx(uint8_t row, uint8_t value)
     return true;
 }
 
+AUDIO_CORE_RAM bool Sequencer::evaluateChanceFxReadOnly(uint8_t row, uint8_t value)
+{
+    assert(row < kAllTracks);
+    const strPlayer::strPlayerTrack& playerRow = player.track[row];
+
+    // Muted Step Jump uses stock Chance as a gate but deliberately does not update
+    // lastCondFired. This preserves Group With Last / Not Last state for audible steps.
+    if (value <= fx.CHANCE_PROB_MAX)
+    {
+        return utilMathRandom::random(0, fx.CHANCE_PROB_MAX) < value;
+    }
+    else if (value == fx.CHANCE_GROUP_WITH_LAST)
+    {
+        return playerRow.lastCondFired;
+    }
+    else if (value == fx.CHANCE_NOT_LAST)
+    {
+        return !playerRow.lastCondFired;
+    }
+    else if (value >= fx.CHANCE_PLAY_SKIP_START && value <= fx.CHANCE_PLAY_SKIP_END)
+    {
+        const uint8_t idx = value - fx.CHANCE_PLAY_SKIP_START;
+        const uint8_t n = 1 + idx / fx.CHANCE_CYCLE_STEPS;
+        const uint8_t m = 1 + idx % fx.CHANCE_CYCLE_STEPS;
+        return (playerRow.passCount % (n + m)) < n;
+    }
+    else if (value >= fx.CHANCE_SKIP_PLAY_START && value <= fx.CHANCE_SKIP_PLAY_END)
+    {
+        const uint8_t idx = value - fx.CHANCE_SKIP_PLAY_START;
+        const uint8_t n = 1 + idx / fx.CHANCE_CYCLE_STEPS;
+        const uint8_t m = 1 + idx % fx.CHANCE_CYCLE_STEPS;
+        return (playerRow.passCount % (n + m)) >= n;
+    }
+
+    return true;
+}
+
 float Sequencer::getCurrentTempo()
 {
     if (isSetInternalClock() || renderMode || player.selectionMode)
