@@ -139,6 +139,34 @@ int main()
         CHECK(cursorStepAfterGridAdvance(16, 16) == 0);
     }
 
+    // Realtime Instrument-pad Step Quantize uses the nearest grid point at full strength,
+    // independent of the Live Record Quantize Strength setting.
+    for (int q = kQuarterMin; q <= kQuarterMax; q++)
+    {
+        for (int d = 0; d < divisionCount; d++)
+        {
+            const int32_t interval = intervalTicks(d, q);
+            const int patternLengths[] = {1, 4, 16, 28, 30, 64, 100, 128};
+            for (int len : patternLengths)
+            {
+                const int32_t total = len * kTicksPerStep;
+                for (int32_t physical = 0; physical < total; physical++)
+                {
+                    const Nearest target = nearest(physical, interval, total);
+                    const int32_t destination = target.wrapped;
+                    CHECK(destination >= 0 && destination < total);
+                    CHECK(destination == target.target || target.target == total);
+                    CHECK(destination % interval == 0 || destination == 0);
+                    const int32_t destinationStep = stepOf(destination);
+                    const int8_t destinationMicromove = micromoveForOffset(offsetOf(destination));
+                    CHECK(destinationStep >= 0 && destinationStep < len);
+                    CHECK(micromoveDelayTicks(destinationMicromove) == offsetOf(destination));
+                    CHECK(applyStrength(physical, target.target, 100, total) == destination);
+                }
+            }
+        }
+    }
+
     printf("%ld checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }
