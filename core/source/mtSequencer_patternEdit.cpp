@@ -196,7 +196,8 @@ uint8_t Sequencer::generateRandomFx()
         const uint8_t fxId = interfaceGlobals.fxIDs[uiIndex];
 
         // Tempo is a pattern-wide control effect and should not be inserted by random fill.
-        if (fxId != fx.FX_TYPE_TEMPO && fxId != fx.FX_TYPE_BREAK_PATTERN)
+        if (fxId != fx.FX_TYPE_TEMPO && fxId != fx.FX_TYPE_BREAK_PATTERN &&
+            fxId != fx.FX_TYPE_STEP_JUMP && fxId != fx.FX_TYPE_CONDITION)
         {
             return fxId;
         }
