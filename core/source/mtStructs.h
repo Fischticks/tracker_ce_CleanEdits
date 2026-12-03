@@ -47,7 +47,7 @@ const uint8_t INSTRUMENT_FILE_VERSION = 11; // Sample FX + Instrument Modulation
 // Shared pattern format for all feature configurations. Version 7 introduced the historical
 // Master Multiplier in rezerwa1; version 8 introduced Pattern BPM in rezerwa2/3.
 // Version 9 adds the extended Master Length range while preserving both earlier fields.
-const uint8_t PATTERN_FILE_VERSION = 9;
+const uint8_t PATTERN_FILE_VERSION = 10;
 
 const uint8_t CONFIG_STRUCT_VER = 10;
 
