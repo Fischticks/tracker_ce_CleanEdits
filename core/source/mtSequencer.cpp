@@ -1476,6 +1476,7 @@ AUDIO_CORE_RAM void Sequencer::play(uint8_t fromPos)
     player.uStep = 1;
     player.globalPos = fromPos;
     player.patternPosition = fromPos;
+    player.masterLengthInitialPartialCycle = fromPos > 0;
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
         player.track[trackIdx].uStep = 1;
