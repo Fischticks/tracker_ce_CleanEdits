@@ -192,11 +192,14 @@ See [sample-instrument-modulation.md](sample-instrument-modulation.md).
 - `core/source/mtSequencer.cpp`, `mtSequencer.h`, `mtSequencer_patternEdit.cpp`, `quantizeSettings.h`
 
 **PR #18**
-- GitHub's changed-file listing reports `core/AudioEngine/mtAudioEngine.cpp`,
+- The GitHub changed-file listing and fetched patch contain `core/AudioEngine/mtAudioEngine.cpp`,
   `core/AudioEngine/mtAudioUpdateHandle.cpp`,
   `core/interface/patternEditor/fPatternEdit.cpp`, and `core/source/mtSequencer.h`.
-- The PR description says the synchronized-head diff contained exactly the two audio-engine
-  files. Reconcile this discrepancy against the merge commit before porting.
+- The two audio-engine files implement the filter gating correction. The editor/sequencer hunks
+  carry the Pattern Editor playhead accessor/call from the PR #16 lineage. The PR description
+  says the synchronized-head diff contained exactly the two intended audio-engine files. When
+  porting, treat those editor/sequencer hunks as #16 carry-over/synchronization content and avoid
+  applying the playhead change twice.
 
 See [performance-system-additions.md](performance-system-additions.md).
 
