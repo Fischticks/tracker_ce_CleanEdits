@@ -1020,6 +1020,7 @@ class Sequencer
     void reset_actual_pos(uint8_t row, uint8_t delta = 0);
     void resetChanceState(void);
     bool evaluateChanceFx(uint8_t row, uint8_t value);
+    bool evaluateChanceFxReadOnly(uint8_t row, uint8_t value);
     void resetPatternFlowTrackState(void);
     bool evaluateConditionFx(uint8_t row, uint8_t value);
 
