@@ -2152,7 +2152,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         const bool wasConditionReset = player.conditionResetEvent;
         player.breakPattern = 0;
 
-        if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
+        if (player.sequencialSwitch_isArmed &&
+            (player.sequencialSwitch_loaded || wasPatternBreak))
         {
             if (!newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern))
             {
