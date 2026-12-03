@@ -394,46 +394,61 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         return;
     if (isTrackEngineMuted(row))
     {
-        // Historical Step Jump remains active on muted tracks, but its control pass must
-        // not execute notes/ordinary FX or mutate stock Chance grouping state.
+        // Muted tracks run only a bounded Pattern Flow control pass. It advances the
+        // per-track Condition FX phase when a Condition FX is encountered, but never
+        // executes step content or mutates stock Chance grouping state.
         if (!player.selectionMode && !player.performanceMode && playerRow.uStep == 1)
         {
             bool stepJumpFound = false;
+            bool chanceFound = false;
+            bool conditionFound = false;
             uint8_t stepJumpValue = 0;
+            uint8_t chanceValue = 0;
+            uint8_t conditionValue = 0;
 
             for (int8_t fxIndex = 1; fxIndex >= 0; fxIndex--)
             {
                 const auto& mutedFx = stepToSend.fx[fxIndex];
+
                 if (!stepJumpFound && mutedFx.type == fx.FX_TYPE_STEP_JUMP)
                 {
                     stepJumpFound = true;
                     stepJumpValue = mutedFx.value;
                 }
+                else if (!chanceFound && mutedFx.type == fx.FX_TYPE_CHANCE)
+                {
+                    chanceFound = true;
+                    chanceValue = mutedFx.value;
+                }
+                else if (!conditionFound && mutedFx.type == fx.FX_TYPE_CONDITION)
+                {
+                    conditionFound = true;
+                    conditionValue = mutedFx.value;
+                }
+            }
+
+            if (conditionFound)
+            {
+                playerRow.conditionFxEvaluated = true;
+                playerRow.conditionFxResult = true;
+
+                // A muted Condition FX advances its counted phase even though no step
+                // content is allowed to execute. Evaluate only when it gates a Step Jump.
+                if (stepJumpFound && stepJumpValue >= 1 && stepJumpValue <= 128)
+                {
+                    playerRow.conditionFxResult = evaluateConditionFx(row, conditionValue);
+                }
+                playerRow.conditionFxPhase++;
             }
 
             if (stepJumpFound && stepJumpValue >= 1 && stepJumpValue <= 128)
             {
-                bool chanceEvaluated = false;
-                bool chancePassed = true;
+                const bool chancePassed =
+                  !chanceFound || evaluateChanceFxReadOnly(row, chanceValue);
+                const bool conditionPassed =
+                  !conditionFound || playerRow.conditionFxResult;
 
-                for (int8_t fxIndex = 1; fxIndex >= 0; fxIndex--)
-                {
-                    const auto& mutedFx = stepToSend.fx[fxIndex];
-
-                    if (mutedFx.type == fx.FX_TYPE_CHANCE && !chanceEvaluated)
-                    {
-                        chanceEvaluated = true;
-                        chancePassed = evaluateChanceFxReadOnly(row, mutedFx.value);
-                    }
-                    else if (mutedFx.type == fx.FX_TYPE_CONDITION &&
-                             !playerRow.conditionFxEvaluated)
-                    {
-                        playerRow.conditionFxEvaluated = true;
-                        playerRow.conditionFxResult = evaluateConditionFx(row, mutedFx.value);
-                    }
-                }
-
-                if (chancePassed && playerRow.conditionFxResult && !playerRow.pendingStepJump)
+                if (chancePassed && conditionPassed && !playerRow.pendingStepJump)
                 {
                     playerRow.pendingStepJump = true;
                     playerRow.pendingStepJumpDestination = stepJumpValue - 1;
