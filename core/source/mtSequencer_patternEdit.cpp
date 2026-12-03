@@ -785,7 +785,9 @@ void Sequencer::changeSelectionFxValue(uint8_t fxIndex, int16_t value)
             }
 
             patternEditor.setPreviousUsedFxValue(_fx->value);
-            patternEditor.setPreviousUsedFx(interfaceGlobals.fxIdToName(_fx->type));
+            const uint8_t previousFxName = interfaceGlobals.fxIdToName(_fx->type);
+            patternEditor.setPreviousUsedFx(
+              previousFxName < FX_COUNT - FX_COUNT_HIDDEN_FXes ? previousFxName : 0);
         }
     }
 
@@ -1025,6 +1027,9 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
             if (_fx->type != fx.FX_TYPE_NONE)
             {
                 const uint8_t currentName = interfaceGlobals.fxIdToName(_fx->type);
+                if (currentName >= FX_COUNT)
+                    continue;
+
                 const int16_t nextName = clamp<int16_t>(
                   static_cast<int16_t>(currentName) + value,
                   0,
@@ -1044,7 +1049,9 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
                 }
 
                 patternEditor.setPreviousUsedFxValue(_fx->value);
-                patternEditor.setPreviousUsedFx(interfaceGlobals.fxIdToName(_fx->type));
+                const uint8_t previousFxName = interfaceGlobals.fxIdToName(_fx->type);
+                patternEditor.setPreviousUsedFx(
+                  previousFxName < FX_COUNT - FX_COUNT_HIDDEN_FXes ? previousFxName : 0);
 
                 somethingWasChanged = true;
             }
@@ -1087,7 +1094,9 @@ void Sequencer::setSelectionFxType(uint8_t fxSlot, int16_t value)
             }
 
             patternEditor.setPreviousUsedFxValue(step->fx[fxSlot].value);
-            patternEditor.setPreviousUsedFx(interfaceGlobals.fxIdToName(step->fx[fxSlot].type));
+            const uint8_t previousFxName = interfaceGlobals.fxIdToName(step->fx[fxSlot].type);
+            patternEditor.setPreviousUsedFx(
+              previousFxName < FX_COUNT - FX_COUNT_HIDDEN_FXes ? previousFxName : 0);
         }
     }
 
