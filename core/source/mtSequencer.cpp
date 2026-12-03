@@ -1865,7 +1865,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 player.track[row].actual_pos = startPos;
                 player.track[row].passCount++;
-                if (!player.breakPattern)
+                if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
                     player.track[row].conditionFxPhase++;
 
                 if (player.track[row].performanceSourcePattern != -1)
@@ -1900,7 +1900,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 reset_actual_pos(row);
                 player.track[row].passCount++;
-                if (!player.breakPattern)
+                if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
                     player.track[row].conditionFxPhase++;
 
                 if (player.track[row].performanceSourcePattern != -1)
@@ -1921,7 +1921,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 player.track[row].actual_pos_absolute = 0;
                 player.track[row].passCount++;
-                if (!player.breakPattern)
+                if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
                     player.track[row].conditionFxPhase++;
                 if (row == kAllTracks - 1)
                 {
@@ -1947,7 +1947,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
                 {
                     player.track[row].actual_pos_absolute = 0;
                     player.track[row].passCount++;
-                    if (!player.breakPattern)
+                    if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
                         player.track[row].conditionFxPhase++;
                     if (row == kAllTracks - 1)
                     {
