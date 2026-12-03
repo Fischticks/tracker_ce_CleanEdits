@@ -371,7 +371,12 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         }
         else if (isLastStepInPattern && player.songMode)
         {
-            loadNextPattern(newFileManager.getNextSongPattern());
+            const bool willCompleteMasterLength =
+              player.performanceMode ||
+              (!player.masterLengthInitialPartialCycle &&
+               player.masterLengthCyclesCompleted + 1 >= player.masterLengthActive);
+            if (willCompleteMasterLength)
+                loadNextPattern(newFileManager.getNextSongPattern());
         }
     }
 
