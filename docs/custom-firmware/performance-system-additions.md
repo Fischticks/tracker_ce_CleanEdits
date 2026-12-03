@@ -64,7 +64,7 @@ PR #18 restores three stock-compatible gates:
 
 This preserves Performance Filter's ability to enable audio filter processing and apply its direct cutoff while retaining the stock gating of the instrument's envelope, LFO, and resonance paths.
 
-**Changed-file note:** the GitHub PR changed-file listing reports four paths: `core/AudioEngine/mtAudioEngine.cpp`, `core/AudioEngine/mtAudioUpdateHandle.cpp`, `core/interface/patternEditor/fPatternEdit.cpp`, and `core/source/mtSequencer.h`. The PR description says the synchronized-head diff contained exactly the two intended audio-engine files. Treat the extra two entries as a lineage/review discrepancy to reconcile against the actual merge commit before attempting a future port; do not assume they contain substantive PR #18 logic.
+**Changed-file note:** the GitHub PR changed-file listing and fetched PR patch contain four paths: `core/AudioEngine/mtAudioEngine.cpp`, `core/AudioEngine/mtAudioUpdateHandle.cpp`, `core/interface/patternEditor/fPatternEdit.cpp`, and `core/source/mtSequencer.h`. The two audio-engine files contain the Performance Filter gating correction. The other two contain the Pattern Editor playhead accessor/call introduced by the PR #16 lineage (the accessor returns `player.patternPosition` outside stopped/selection playback). The PR description says the synchronized-head diff contained exactly the two intended audio-engine files. For porting, treat the editor/sequencer hunks as PR #16 carry-over or synchronization content, not as new filter behavior; compare the merge commit and avoid applying those hunks twice.
 
 ## Source files by PR
 
