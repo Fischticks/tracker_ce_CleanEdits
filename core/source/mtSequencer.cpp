@@ -2152,16 +2152,17 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         {
             if (!newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern))
             {
-                if (wasPatternBreak)
+                if (wasPatternBreak || !newFileManager.isPatternLoading())
                 {
-                    // Pattern Break retains its stock forced-transition behavior.
+                    // Pattern Break retains its stock forced-transition behavior. A
+                    // completed/failed load that still does not match the queue target
+                    // is also an actual missing-preload failure, not a pending request.
                     stopForMissingNextPattern();
                     return;
                 }
 
-                // The queue target changed after preload, or the requested pattern is
-                // still loading. Keep playback on the current pattern and retry later;
-                // never activate whichever unrelated pattern happens to be in the buffer.
+                // The latest requested destination is still loading. Keep playback on
+                // the current pattern and retry later; never activate unrelated buffer data.
                 player.sequencialSwitch_loaded = false;
             }
             else
