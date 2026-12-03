@@ -4129,9 +4129,10 @@ void Sequencer::sequencialSwitch_changeNextPattern(int8_t delta)
     if (nextPattern != player.sequencialSwitch_pattern)
     {
         player.sequencialSwitch_pattern = nextPattern;
-        // A completed preload belongs to the previous destination. It must not authorize
-        // a switch after the user changes the queued pattern.
-        player.sequencialSwitch_loaded = false;
+        // Re-evaluate readiness against the new target. A preload for the previous
+        // destination must never authorize this switch, but an already-buffered new
+        // destination remains immediately eligible.
+        player.sequencialSwitch_loaded = newFileManager.isPatternPreloaded(nextPattern);
     }
 }
 
