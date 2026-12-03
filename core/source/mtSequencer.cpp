@@ -2213,8 +2213,10 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             }
             resetPatternFlowTrackState();
         }
-        else if (!player.selectionMode && !player.performanceMode && patternSwitched)
+        else if (patternSwitched)
         {
+            // Even while Pattern Flow is bypassed, a committed pattern transition must
+            // initialize the incoming pattern's Master Length state for later playback.
             resetPatternFlowTrackState();
         }
 
