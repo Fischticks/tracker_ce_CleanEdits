@@ -424,10 +424,6 @@ void cFileManager::checkVersionAndTranslate(Sequencer::strPattern* pattern)
             pattern->rezerwa2 = 0;
             pattern->rezerwa3 = 0;
         }
-        // Pattern Change was added to the previously unused fourth reserved byte.
-        // Files predating the shared v9 format default to Normal.
-        if (sourceVersion < 9)
-            pattern->rezerwa4 = 0;
 
         for (uint8_t i = 0; i < 4; i++)
         {
