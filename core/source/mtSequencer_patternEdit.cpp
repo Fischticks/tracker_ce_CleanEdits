@@ -189,7 +189,7 @@ uint8_t Sequencer::generateRandomFx()
     constexpr uint8_t kFirstRandomFxIndex = 2; // Skip None and Off.
     constexpr uint8_t kVisibleFxCount = FX_COUNT - FX_COUNT_HIDDEN_FXes;
 
-    auto isRandomCandidate = [](uint8_t fxId) {
+    auto isRandomCandidate = [this](uint8_t fxId) {
         return fxId != fx.FX_TYPE_TEMPO && fxId != fx.FX_TYPE_BREAK_PATTERN &&
                fxId != fx.FX_TYPE_STEP_JUMP && fxId != fx.FX_TYPE_CONDITION;
     };
