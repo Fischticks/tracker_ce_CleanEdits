@@ -389,6 +389,7 @@ class Sequencer
         uint8_t masterLengthActive = 1;
         bool masterLengthInitialPartialCycle = false;
         bool conditionResetEvent = false;
+        bool patternLengthRestartPending = false;
 
         bool breakPattern = 0; // stops pattern after current step
         bool endOfPattern = false;
@@ -839,6 +840,7 @@ class Sequencer
     void clearSingleTrack(strPattern::strTrack* track);
     void clearPattern(strPattern* patt);
     void setPatternHeader(strPattern* patt);
+    void requestPatternLengthRestart();
     void clearStep(strPattern::strTrack::strStep*);
     void clearStep(strPattern::strTrack::strStep* step, uint8_t);
     void clearSelected(strSelection* sel, uint8_t elements);
