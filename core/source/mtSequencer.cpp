@@ -2485,6 +2485,7 @@ AUDIO_CORE_RAM void Sequencer::resetChanceState(void)
         player.track[row].lastCondFired = true;
     }
 
+    player.conditionResetEvent = false;
     resetPatternFlowTrackState();
 }
 
@@ -2493,7 +2494,6 @@ AUDIO_CORE_RAM void Sequencer::resetPatternFlowTrackState(void)
     player.masterLengthCyclesCompleted = 0;
     player.masterLengthActive = getPatternMasterLength(currentPattern);
     player.masterLengthInitialPartialCycle = false;
-    player.conditionResetEvent = false;
     player.patternLengthRestartPending = false;
 
     for (int row = 0; row < kAllTracks; row++)
