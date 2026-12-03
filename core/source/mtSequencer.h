@@ -974,6 +974,23 @@ class Sequencer
         player.preRollMetronomeEndCalback = preRollMetronomeEndCalback;
     };
 
+    // Per-pattern Master Length uses the historical Master Multiplier byte in rezerwa1.
+    // Raw 0–7 represent 1×–8×; legacy version-7 values 0–3 remain compatible.
+    static constexpr uint8_t kMasterLengthMin = 1;
+    static constexpr uint8_t kMasterLengthMax = 8;
+    static uint8_t getPatternMasterLength(const strPattern* p)
+    {
+        return p->rezerwa1 <= (kMasterLengthMax - 1) ? p->rezerwa1 + 1 : kMasterLengthMin;
+    }
+    static void setPatternMasterLength(strPattern* p, uint8_t value)
+    {
+        if (value < kMasterLengthMin)
+            value = kMasterLengthMin;
+        else if (value > kMasterLengthMax)
+            value = kMasterLengthMax;
+        p->rezerwa1 = value - 1;
+    }
+
 #ifdef MOD_PATTERN_BPM
     // Per-pattern BPM, stored in strPattern::rezerwa2/rezerwa3 (little endian). 0 = OFF (use Project BPM).
     static constexpr uint16_t kPatternBpmMin = 10;
