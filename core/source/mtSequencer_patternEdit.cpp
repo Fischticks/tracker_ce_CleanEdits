@@ -184,15 +184,27 @@ void Sequencer::fillLinearFx(int16_t fxIndex,
 
 uint8_t Sequencer::generateRandomFx()
 {
-    uint8_t retVal;
-    for (uint8_t a = 0; a < 100; a++)
+    // FX UI order is not the same as the internal FX ID order. Select from the visible
+    // registry and translate through fxIDs rather than treating the UI count as an ID range.
+    constexpr uint8_t kFirstRandomFxIndex = 2; // Skip None and Off.
+    constexpr uint8_t kVisibleFxCount = FX_COUNT - FX_COUNT_HIDDEN_FXes;
+    constexpr uint8_t kMaxAttempts = 100;
+
+    for (uint8_t attempt = 0; attempt < kMaxAttempts; attempt++)
     {
-        retVal = utilMathRandom::random(fx.FX_TYPE_OFF + 1, FX_COUNT - FX_COUNT_HIDDEN_FXes + 1);
-        if (retVal != fx.FX_TYPE_TEMPO && retVal != fx.FX_TYPE_BREAK_PATTERN // breaka nie chcemy
-        )
-            break;
+        const uint8_t uiIndex = utilMathRandom::random(kFirstRandomFxIndex, kVisibleFxCount);
+        const uint8_t fxId = interfaceGlobals.fxIDs[uiIndex];
+
+        // Tempo is a pattern-wide control effect and should not be inserted by random fill.
+        if (fxId != fx.FX_TYPE_TEMPO && fxId != fx.FX_TYPE_BREAK_PATTERN)
+        {
+            return fxId;
+        }
     }
-    return retVal;
+
+    // A valid visible effect is preferable to returning an uninitialized or excluded ID
+    // if the registry is changed so that the retry filter rejects every candidate.
+    return fx.FX_TYPE_VOLUME;
 }
 
 void Sequencer::fillRandomFx(int16_t fxIndex,
