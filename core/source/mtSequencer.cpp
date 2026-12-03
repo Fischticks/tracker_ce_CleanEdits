@@ -2402,6 +2402,11 @@ AUDIO_CORE_RAM void Sequencer::resetChanceState(void)
 
 AUDIO_CORE_RAM void Sequencer::resetPatternFlowTrackState(void)
 {
+    player.masterLengthCyclesCompleted = 0;
+    player.masterLengthActive = getPatternMasterLength(currentPattern);
+    player.masterLengthInitialPartialCycle = false;
+    player.conditionResetEvent = false;
+
     for (int row = 0; row < kAllTracks; row++)
     {
         strPlayer::strPlayerTrack& track = player.track[row];
