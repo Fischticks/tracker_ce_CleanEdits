@@ -2041,14 +2041,22 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             break;
     }
 
-    // Step Jump overrides the normal play-mode result only after the current step has
-    // completed. A natural physical boundary and Pattern Break clear it instead.
-    const bool isNaturalPhysicalBoundary =
+    const bool isPhysicalBoundary =
       !player.breakPattern && player.patternPosition > currentPattern->track[0].length;
+    const bool willConditionReset =
+      isPhysicalBoundary && !player.selectionMode && !player.performanceMode &&
+      !player.masterLengthInitialPartialCycle &&
+      (player.masterLengthCyclesCompleted + 1 >= player.masterLengthActive);
+    const bool willCommitSequentialSwitch =
+      isPhysicalBoundary && player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded;
+
+    // Step Jump overrides the normal play-mode result after the current step completes.
+    // It survives intermediate physical wraps, but is discarded at Condition Reset,
+    // Pattern Break, or a committed pattern transition.
     if (player.track[row].pendingStepJump)
     {
         if (!player.selectionMode && !player.performanceMode && !player.breakPattern &&
-            !isNaturalPhysicalBoundary)
+            !willConditionReset && !willCommitSequentialSwitch)
         {
             player.track[row].actual_pos =
               std::min<int>(player.track[row].pendingStepJumpDestination, trackLength);
@@ -2057,12 +2065,40 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         player.track[row].pendingStepJumpDestination = 0;
     }
 
-    // Performance Pattern Length controls the local track loop, not the actual pattern boundary.
-    // Selection playback retains its existing selection/track boundary behavior.
+    // Master Length counts completed physical pattern cycles. A nonzero playback start
+    // begins with a partial cycle, which establishes phase but does not count toward it.
     if (row == kAllTracks - 1 && !player.selectionMode)
     {
-        player.endOfPattern = player.patternPosition > currentPattern->track[0].length ||
-                              player.breakPattern;
+        player.conditionResetEvent = false;
+        bool conditionResetBoundary = false;
+
+        if (isPhysicalBoundary)
+        {
+            player.globalPos = 0;
+            player.patternPosition = 0;
+
+            if (player.performanceMode)
+            {
+                // Pattern Flow Control is bypassed in Performance Mode.
+                conditionResetBoundary = true;
+            }
+            else if (player.masterLengthInitialPartialCycle)
+            {
+                player.masterLengthInitialPartialCycle = false;
+            }
+            else
+            {
+                player.masterLengthCyclesCompleted++;
+                if (player.masterLengthCyclesCompleted >= player.masterLengthActive)
+                {
+                    conditionResetBoundary = true;
+                    player.conditionResetEvent = true;
+                }
+            }
+        }
+
+        player.endOfPattern = player.breakPattern || conditionResetBoundary ||
+                              willCommitSequentialSwitch;
     }
 
     if (player.endOfPattern)
@@ -2070,6 +2106,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         bool isNextPatternAvailable = 0; // jeśli 0 to song sie skonczyl
         bool patternSwitched = false;
         const bool wasPatternBreak = player.breakPattern;
+        const bool wasConditionReset = player.conditionResetEvent;
         player.breakPattern = 0;
 
         if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
@@ -2124,16 +2161,31 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             PM->refreshTrackPattern = 1;
         }
 
-        // A natural boundary is the default 1x Condition Reset. A forced Pattern Break
-        // is not a natural reset, but a committed transition initializes incoming state.
-        if (!player.selectionMode && !player.performanceMode &&
-            (patternSwitched || !wasPatternBreak))
+        // Condition Reset synchronizes the tracks only when no pattern transition
+        // replaces the current pattern. Pattern Break remains a forced transition, not
+        // a natural Condition Reset. Any committed transition initializes incoming state.
+        if (!player.selectionMode && !player.performanceMode && wasConditionReset &&
+            !patternSwitched)
+        {
+            player.globalPos = 0;
+            player.patternPosition = 0;
+            for (uint8_t trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
+            {
+                player.track[trackIdx].actual_pos = 0;
+                player.track[trackIdx].actual_pos_absolute = 0;
+                if (isCustomPlayMode(trackIdx))
+                    applyRowCustomFx(trackIdx, 0);
+            }
+            resetPatternFlowTrackState();
+        }
+        else if (!player.selectionMode && !player.performanceMode && patternSwitched)
         {
             resetPatternFlowTrackState();
         }
 
         // A completed natural or forced boundary starts a new actual-pattern timeline.
         player.patternPosition = 0;
+        player.conditionResetEvent = false;
     }
 }
 
