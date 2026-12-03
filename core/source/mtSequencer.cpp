@@ -515,6 +515,7 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                     {
                         playerRow.conditionFxEvaluated = true;
                         playerRow.conditionFxResult = evaluateConditionFx(row, _fx.value);
+                        playerRow.conditionFxPhase++;
                         if (!playerRow.conditionFxResult)
                             playerRow.cancelStep = 1;
                     }
@@ -1915,8 +1916,6 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 player.track[row].actual_pos = startPos;
                 player.track[row].passCount++;
-                if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
-                    player.track[row].conditionFxPhase++;
 
                 if (player.track[row].performanceSourcePattern != -1)
                 {
@@ -1950,8 +1949,6 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 reset_actual_pos(row);
                 player.track[row].passCount++;
-                if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
-                    player.track[row].conditionFxPhase++;
 
                 if (player.track[row].performanceSourcePattern != -1)
                 {
@@ -1971,8 +1968,6 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             {
                 player.track[row].actual_pos_absolute = 0;
                 player.track[row].passCount++;
-                if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
-                    player.track[row].conditionFxPhase++;
                 if (row == kAllTracks - 1)
                 {
                     player.endOfPattern = true;
@@ -1997,8 +1992,6 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
                 {
                     player.track[row].actual_pos_absolute = 0;
                     player.track[row].passCount++;
-                    if (!player.breakPattern && !player.selectionMode && !player.performanceMode)
-                        player.track[row].conditionFxPhase++;
                     if (row == kAllTracks - 1)
                     {
                         player.endOfPattern = true;
