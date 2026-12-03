@@ -4124,8 +4124,15 @@ void Sequencer::sequencialSwitch_changeNextPattern(int8_t delta)
     }
 
     assert(player.sequencialSwitch_pattern > 0);
-    player.sequencialSwitch_pattern =
+    const uint16_t nextPattern =
       clamp<int>(player.sequencialSwitch_pattern + delta, PATTERN_INDEX_MIN, PATTERN_INDEX_MAX);
+    if (nextPattern != player.sequencialSwitch_pattern)
+    {
+        player.sequencialSwitch_pattern = nextPattern;
+        // A completed preload belongs to the previous destination. It must not authorize
+        // a switch after the user changes the queued pattern.
+        player.sequencialSwitch_loaded = false;
+    }
 }
 
 // uzbraja sequencialSwitch
