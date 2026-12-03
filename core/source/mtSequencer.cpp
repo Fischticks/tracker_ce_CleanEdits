@@ -2082,8 +2082,12 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
       isPhysicalBoundary && !player.selectionMode && !player.performanceMode &&
       !player.masterLengthInitialPartialCycle &&
       (player.masterLengthCyclesCompleted + 1 >= player.masterLengthActive);
+    const bool patternChangeWaitsForConditionReset =
+      !player.selectionMode && !player.performanceMode &&
+      Sequencer::getPatternChange(currentPattern) == Sequencer::kPatternChangeConditionReset;
     const bool willCommitSequentialSwitch =
-      isPhysicalBoundary && player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded;
+      isPhysicalBoundary && player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded &&
+      (!patternChangeWaitsForConditionReset || willConditionReset);
 
     // Step Jump overrides the normal play-mode result after the current step completes.
     // It survives intermediate physical wraps, but is discarded at Condition Reset,
@@ -2148,17 +2152,36 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         {
             if (!newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern))
             {
-                stopForMissingNextPattern();
-                return;
+                if (patternChangeWaitsForConditionReset && !wasPatternBreak)
+                {
+                    // A queued destination changed after its preload was requested, or
+                    // the current target is not ready yet. Do not stop or activate stale
+                    // buffer contents. Keep the queue armed and retry on a later cycle.
+                    player.sequencialSwitch_loaded = false;
+                }
+                else
+                {
+                    // Preserve stock/Normal-mode failure behavior and Pattern Break priority.
+                    stopForMissingNextPattern();
+                    return;
+                }
             }
+            else
+            {
+                player.songMode = 0;
 
-            player.songMode = 0;
+                reset_actual_pos();
+                switchRamPatternsNow();
+                patternSwitched = true;
 
-            reset_actual_pos();
-            switchRamPatternsNow();
-            patternSwitched = true;
-
-            sequencialSwitch_Reset();
+                sequencialSwitch_Reset();
+            }
+        }
+        else if (player.sequencialSwitch_isArmed && patternChangeWaitsForConditionReset &&
+                 !wasPatternBreak)
+        {
+            // The Cond.Reset queue remains pending if its destination has not finished
+            // preloading. Do not let Song Mode advance past the queued destination.
         }
         else if (player.songMode)
         {
