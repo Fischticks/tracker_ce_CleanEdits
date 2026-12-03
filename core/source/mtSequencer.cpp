@@ -393,7 +393,55 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
     if (!playerRow.isActive)
         return;
     if (isTrackEngineMuted(row))
+    {
+        // Historical Step Jump remains active on muted tracks, but its control pass must
+        // not execute notes/ordinary FX or mutate stock Chance grouping state.
+        if (!player.selectionMode && !player.performanceMode && playerRow.uStep == 1)
+        {
+            bool stepJumpFound = false;
+            uint8_t stepJumpValue = 0;
+
+            for (int8_t fxIndex = 1; fxIndex >= 0; fxIndex--)
+            {
+                const auto& mutedFx = stepToSend.fx[fxIndex];
+                if (!stepJumpFound && mutedFx.type == fx.FX_TYPE_STEP_JUMP)
+                {
+                    stepJumpFound = true;
+                    stepJumpValue = mutedFx.value;
+                }
+            }
+
+            if (stepJumpFound && stepJumpValue >= 1 && stepJumpValue <= 128)
+            {
+                bool chanceEvaluated = false;
+                bool chancePassed = true;
+
+                for (int8_t fxIndex = 1; fxIndex >= 0; fxIndex--)
+                {
+                    const auto& mutedFx = stepToSend.fx[fxIndex];
+
+                    if (mutedFx.type == fx.FX_TYPE_CHANCE && !chanceEvaluated)
+                    {
+                        chanceEvaluated = true;
+                        chancePassed = evaluateChanceFxReadOnly(row, mutedFx.value);
+                    }
+                    else if (mutedFx.type == fx.FX_TYPE_CONDITION &&
+                             !playerRow.conditionFxEvaluated)
+                    {
+                        playerRow.conditionFxEvaluated = true;
+                        playerRow.conditionFxResult = evaluateConditionFx(row, mutedFx.value);
+                    }
+                }
+
+                if (chancePassed && playerRow.conditionFxResult && !playerRow.pendingStepJump)
+                {
+                    playerRow.pendingStepJump = true;
+                    playerRow.pendingStepJumpDestination = stepJumpValue - 1;
+                }
+            }
+        }
         return;
+    }
 
     // ************************************
     // 		 PRE EFEKTY i operacje na uStep == 1
