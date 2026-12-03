@@ -459,9 +459,8 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                     break;
 
                 case fx.FX_TYPE_CONDITION:
-                    killFxOnSlot(row, fxIndex);
-                    atLeastOneFx = 1;
-
+                    // Condition FX is a gate, not an ordinary effect. Do not mark the
+                    // step as having consumed its other FX slots.
                     // The reverse slot scan gives FX column 1 precedence when both slots
                     // contain Condition FX. Consume all control FX, but evaluate only one.
                     if (patternFlowEnabled && !playerRow.conditionFxEvaluated)
@@ -546,7 +545,6 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                 case fx.FX_TYPE_STEP_JUMP:
                 {
                     killFxOnSlot(row, fxIndex);
-                    atLeastOneFx = 1;
 
                     // Reverse scan order preserves column 1 precedence if both slots jump.
                     if (patternFlowEnabled && playerRow.conditionFxResult &&
@@ -778,7 +776,12 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                 // wysyłam tylko fxa jeśli nie ma nuty
                 switch (_fx.type)
                 {
-                    case fx.FX_TYPE_NONE: break;
+                    case fx.FX_TYPE_NONE:
+                    case fx.FX_TYPE_STEP_JUMP:
+                    case fx.FX_TYPE_CONDITION:
+                        // Control FX were evaluated in the pre-pass and must never reach
+                        // the instrument FX engine.
+                        break;
                     case fx.FX_TYPE_ROLL:
                         killFxOnSlot(row, fxIndex);
 
