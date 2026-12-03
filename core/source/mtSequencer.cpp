@@ -365,7 +365,10 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         {
             if (player.sequencialSwitch_pattern > 0)
             {
-                loadNextPattern(player.sequencialSwitch_pattern);
+                // Keep an already completed preload when it matches the current queue target.
+                // Re-request only when the requested destination is not the buffer contents.
+                if (!newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern))
+                    loadNextPattern(player.sequencialSwitch_pattern);
                 player.sequencialSwitch_loaded = true;
             }
         }
@@ -2083,7 +2086,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
       !player.masterLengthInitialPartialCycle &&
       (player.masterLengthCyclesCompleted + 1 >= player.masterLengthActive);
     const bool willCommitSequentialSwitch =
-      isPhysicalBoundary && player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded;
+      isPhysicalBoundary && player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded &&
+      newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern);
 
     // Step Jump overrides the normal play-mode result after the current step completes.
     // It survives intermediate physical wraps, but is discarded at Condition Reset,
@@ -2148,17 +2152,33 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         {
             if (!newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern))
             {
-                stopForMissingNextPattern();
-                return;
+                if (wasPatternBreak)
+                {
+                    // Pattern Break retains its stock forced-transition behavior.
+                    stopForMissingNextPattern();
+                    return;
+                }
+
+                // The queue target changed after preload, or the requested pattern is
+                // still loading. Keep playback on the current pattern and retry later;
+                // never activate whichever unrelated pattern happens to be in the buffer.
+                player.sequencialSwitch_loaded = false;
             }
+            else
+            {
+                player.songMode = 0;
 
-            player.songMode = 0;
+                reset_actual_pos();
+                switchRamPatternsNow();
+                patternSwitched = true;
 
-            reset_actual_pos();
-            switchRamPatternsNow();
-            patternSwitched = true;
-
-            sequencialSwitch_Reset();
+                sequencialSwitch_Reset();
+            }
+        }
+        else if (player.sequencialSwitch_isArmed && !wasPatternBreak)
+        {
+            // A queued transition owns the next pattern boundary. Do not advance Song
+            // Mode while its latest requested destination is still being preloaded.
         }
         else if (player.songMode)
         {
