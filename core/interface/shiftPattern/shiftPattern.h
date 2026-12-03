@@ -38,6 +38,7 @@ class cShiftPattern : public ModuleBase
     static constexpr uint8_t kColCategory = 0;
     static constexpr uint8_t kColLength = 1;
     static constexpr uint8_t kColDivider = 2;
+    static constexpr uint8_t kColMasterLength = 3;
     static constexpr uint8_t kColBpm = 7;
 
     // Reads the underlying settings and redraws the values that changed (all of them when force is set).
@@ -56,8 +57,10 @@ class cShiftPattern : public ModuleBase
     // underlying settings (no copies are kept; these read and write the shared state)
     static uint8_t getPatternLength();             // user value 1..128
     static uint8_t getPatternDivider();            // user value 1..16
+    static uint8_t getMasterLength();                // user value 1..8
     void setPatternLength(uint8_t length);
     void setPatternDivider(uint8_t divider);
+    void setMasterLength(uint8_t multiplier);
 #ifdef MOD_PATTERN_BPM
     static uint16_t getBpm();                      // 0 = OFF, otherwise 10..400
     void setBpm(uint16_t bpm);
@@ -97,7 +100,7 @@ class cShiftPattern : public ModuleBase
     hControl bgLabel = -1;
     hControl frameControl = -1;
     hControl categoryListControl = -1;
-    hControl barControl[3];
+    hControl barControl[4];
     hControl blankSpaceCover = -1;
 
     strFrameData frameData;
@@ -105,11 +108,13 @@ class cShiftPattern : public ModuleBase
 
     char lengthText[8];
     char dividerText[8];
+    char masterLengthText[8];
     char bpmText[8];
 
     // values last drawn, used by update() to follow changes made elsewhere (e.g. a pattern change while playing)
     uint8_t shownLength = 0;
     uint8_t shownDivider = 0;
+    uint8_t shownMasterLength = 0;
     uint16_t shownBpm = 0xFFFF;
     bool shownValid = false;
 };
