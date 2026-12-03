@@ -340,7 +340,7 @@ class InterfaceGlobals
                 return count;
         }
 
-        return 0;
+        return FX_COUNT; // Invalid internal ID; callers must validate before indexing UI arrays.
     }
     int16_t fxNameToId(int16_t name)
     {
