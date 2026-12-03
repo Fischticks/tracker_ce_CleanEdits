@@ -2085,9 +2085,13 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
       isPhysicalBoundary && !player.selectionMode && !player.performanceMode &&
       !player.masterLengthInitialPartialCycle &&
       (player.masterLengthCyclesCompleted + 1 >= player.masterLengthActive);
+    const bool patternChangeWaitsForConditionReset =
+      !player.selectionMode && !player.performanceMode &&
+      Sequencer::getPatternChange(currentPattern) == Sequencer::kPatternChangeConditionReset;
     const bool willCommitSequentialSwitch =
       isPhysicalBoundary && player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded &&
-      newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern);
+      newFileManager.isPatternPreloaded(player.sequencialSwitch_pattern) &&
+      (!patternChangeWaitsForConditionReset || willConditionReset);
 
     // Step Jump overrides the normal play-mode result after the current step completes.
     // It survives intermediate physical wraps, but is discarded at Condition Reset,
