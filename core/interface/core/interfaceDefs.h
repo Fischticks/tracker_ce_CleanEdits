@@ -340,7 +340,7 @@ class InterfaceGlobals
                 return count;
         }
 
-        return 0;
+        return FX_COUNT; // Invalid internal ID; callers must validate before indexing UI arrays.
     }
     int16_t fxNameToId(int16_t name)
     {
@@ -355,13 +355,9 @@ class InterfaceGlobals
     }
     uint8_t fxNameCount()
     {
-        for (uint8_t count = 1; count < FX_COUNT; count++)
-        {
-            if (fxIDs[count] == 0)
-                return count;
-        }
-
-        return 0;
+        // fxIDs is a fixed-size registry with no trailing zero sentinel. FX_COUNT is
+        // therefore the authoritative number of registered entries.
+        return FX_COUNT;
     }
 
     static constexpr uint8_t fxIDs[FX_COUNT] = {
@@ -410,6 +406,8 @@ class InterfaceGlobals
         Sequencer::strFxConsts::enFxType::FX_TYPE_SEND_CC_E,
         Sequencer::strFxConsts::enFxType::FX_TYPE_SEND_CC_F,
         Sequencer::strFxConsts::enFxType::FX_TYPE_MIDI_CHORD,
+        Sequencer::strFxConsts::enFxType::FX_TYPE_STEP_JUMP,
+        Sequencer::strFxConsts::enFxType::FX_TYPE_CONDITION,
         Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
 
     };
@@ -470,6 +468,8 @@ class InterfaceGlobals
                                                                   "f - CC F",
 #endif
                                                                   "0 - MIDI Chord",
+                                                                  "Q - Step Jump",
+                                                                  "K - Condition FX",
                                                                   "x - Break pattern" };
 
     static constexpr char fxShortNames[FX_COUNT][FX_NAME_SIZE + 4] = { "None",
@@ -526,6 +526,8 @@ class InterfaceGlobals
                                                                        "CC F",
 #endif
                                                                        "MIDI Chord",
+                                                                       "Step Jump",
+                                                                       "Condition FX",
                                                                        "Break pattern" };
 
     static constexpr const char* ptrAllFxNames[FX_COUNT + 1] = {
@@ -538,7 +540,7 @@ class InterfaceGlobals
         &fxNames[29][0], &fxNames[30][0], &fxNames[31][0], &fxNames[32][0], &fxNames[33][0],
         &fxNames[34][0], &fxNames[35][0], &fxNames[36][0], &fxNames[37][0], &fxNames[38][0],
         &fxNames[39][0], &fxNames[40][0], &fxNames[41][0], &fxNames[42][0],
-        &fxNames[43][0], &fxNames[44][0], &fxNames[45][0]
+        &fxNames[43][0], &fxNames[44][0], &fxNames[45][0], &fxNames[46][0], &fxNames[47][0]
     };
 
     static constexpr const char* ptrAllFxNamesShort[FX_COUNT + 1] = {
@@ -588,17 +590,19 @@ class InterfaceGlobals
         &fxShortNames[42][0],
         &fxShortNames[43][0],
         &fxShortNames[44][0],
-        &fxShortNames[45][0]
+        &fxShortNames[45][0],
+        &fxShortNames[46][0],
+        &fxShortNames[47][0]
     };
 
     static constexpr const char* const* ptrFxNames = &ptrAllFxNames[1];
 
     char* fxDescPtr(int16_t id)
     {
-        if (id >= 0)
+        if (id >= 0 && id < FX_COUNT)
             return (char*)fxDescriptions[id];
-        else
-            return nullptr;
+
+        return nullptr;
     }
 
     // oswiezanie listy plikow w sampleloaderze

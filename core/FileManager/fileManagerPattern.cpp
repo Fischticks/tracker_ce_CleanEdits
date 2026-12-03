@@ -385,6 +385,8 @@ void cFileManager::checkVersionAndTranslate(Sequencer::strPattern* pattern)
 
     if (pattern->header.fileStructureVersion[0] < PATTERN_FILE_VERSION)
     {
+        const uint8_t sourceVersion = pattern->header.fileStructureVersion[0];
+
         if (pattern->header.fileStructureVersion[0] <= 5)
         {
             translatePatternFromFileVersion5ToFileVersion6(pattern);
@@ -412,14 +414,20 @@ void cFileManager::checkVersionAndTranslate(Sequencer::strPattern* pattern)
             translatePatternFromFileVersion4ToFileVersion5(pattern);
         }
 
-#ifdef MOD_PATTERN_BPM
-        // -> v8: rezerwa2/3 are now the Pattern BPM. Older files never defined them: OFF.
-        if (pattern->header.fileStructureVersion[0] < 8)
+        // Reserved-byte migration is format-version based, never build-flag based.
+        // v7 defines the historical Master Multiplier in rezerwa1; v8 defines Pattern BPM
+        // in rezerwa2/3. Preserve both fields when loading them, including BPM-disabled builds.
+        if (sourceVersion < 7)
+            pattern->rezerwa1 = 0;
+        if (sourceVersion < 8)
         {
             pattern->rezerwa2 = 0;
             pattern->rezerwa3 = 0;
         }
-#endif
+        // Pattern Change is introduced in the shared version-10 format.
+        // This migration is independent of MOD_PATTERN_BPM.
+        if (sourceVersion < 10)
+            pattern->rezerwa4 = 0;
 
         for (uint8_t i = 0; i < 4; i++)
         {

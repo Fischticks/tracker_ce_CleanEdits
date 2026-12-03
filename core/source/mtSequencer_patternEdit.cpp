@@ -184,15 +184,39 @@ void Sequencer::fillLinearFx(int16_t fxIndex,
 
 uint8_t Sequencer::generateRandomFx()
 {
-    uint8_t retVal;
-    for (uint8_t a = 0; a < 100; a++)
+    // Build a bounded candidate set from the visible UI registry. UI indices and internal
+    // FX IDs are distinct; control-only effects are excluded explicitly.
+    constexpr uint8_t kFirstRandomFxIndex = 2; // Skip None and Off.
+    constexpr uint8_t kVisibleFxCount = FX_COUNT - FX_COUNT_HIDDEN_FXes;
+
+    auto isRandomCandidate = [this](uint8_t fxId) {
+        return fxId != fx.FX_TYPE_TEMPO && fxId != fx.FX_TYPE_BREAK_PATTERN &&
+               fxId != fx.FX_TYPE_STEP_JUMP && fxId != fx.FX_TYPE_CONDITION;
+    };
+
+    uint8_t candidateCount = 0;
+    for (uint8_t uiIndex = kFirstRandomFxIndex; uiIndex < kVisibleFxCount; uiIndex++)
     {
-        retVal = utilMathRandom::random(fx.FX_TYPE_OFF + 1, FX_COUNT - FX_COUNT_HIDDEN_FXes + 1);
-        if (retVal != fx.FX_TYPE_TEMPO && retVal != fx.FX_TYPE_BREAK_PATTERN // breaka nie chcemy
-        )
-            break;
+        if (isRandomCandidate(interfaceGlobals.fxIDs[uiIndex]))
+            candidateCount++;
     }
-    return retVal;
+
+    if (candidateCount == 0)
+        return fx.FX_TYPE_VOLUME;
+
+    uint8_t selectedCandidate = utilMathRandom::random(0, candidateCount);
+    for (uint8_t uiIndex = kFirstRandomFxIndex; uiIndex < kVisibleFxCount; uiIndex++)
+    {
+        const uint8_t fxId = interfaceGlobals.fxIDs[uiIndex];
+        if (!isRandomCandidate(fxId))
+            continue;
+
+        if (selectedCandidate == 0)
+            return fxId;
+        selectedCandidate--;
+    }
+
+    return fx.FX_TYPE_VOLUME;
 }
 
 void Sequencer::fillRandomFx(int16_t fxIndex,
@@ -772,7 +796,9 @@ void Sequencer::changeSelectionFxValue(uint8_t fxIndex, int16_t value)
             }
 
             patternEditor.setPreviousUsedFxValue(_fx->value);
-            patternEditor.setPreviousUsedFx(interfaceGlobals.fxIdToName(_fx->type));
+            const uint8_t previousFxName = interfaceGlobals.fxIdToName(_fx->type);
+            patternEditor.setPreviousUsedFx(
+              previousFxName < FX_COUNT - FX_COUNT_HIDDEN_FXes ? previousFxName : 0);
         }
     }
 
@@ -1011,12 +1037,18 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
 
             if (_fx->type != fx.FX_TYPE_NONE)
             {
-                uint8_t name = interfaceGlobals.fxIdToName(_fx->type);
-                name += value;
+                const uint8_t currentName = interfaceGlobals.fxIdToName(_fx->type);
+                if (currentName >= FX_COUNT)
+                    continue;
+
+                const int16_t nextName = clamp<int16_t>(
+                  static_cast<int16_t>(currentName) + value,
+                  0,
+                  FX_COUNT - FX_COUNT_HIDDEN_FXes - 1);
 
                 uint8_t previousType = _fx->type;
 
-                _fx->type = clamp<int>(interfaceGlobals.fxNameToId(name), 0, 47);
+                _fx->type = interfaceGlobals.fxNameToId(nextName);
 
                 if (previousType != _fx->type && !isMultiSelection())
                 {
@@ -1028,7 +1060,9 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
                 }
 
                 patternEditor.setPreviousUsedFxValue(_fx->value);
-                patternEditor.setPreviousUsedFx(interfaceGlobals.fxIdToName(_fx->type));
+                const uint8_t previousFxName = interfaceGlobals.fxIdToName(_fx->type);
+                patternEditor.setPreviousUsedFx(
+                  previousFxName < FX_COUNT - FX_COUNT_HIDDEN_FXes ? previousFxName : 0);
 
                 somethingWasChanged = true;
             }
@@ -1071,7 +1105,9 @@ void Sequencer::setSelectionFxType(uint8_t fxSlot, int16_t value)
             }
 
             patternEditor.setPreviousUsedFxValue(step->fx[fxSlot].value);
-            patternEditor.setPreviousUsedFx(interfaceGlobals.fxIdToName(step->fx[fxSlot].type));
+            const uint8_t previousFxName = interfaceGlobals.fxIdToName(step->fx[fxSlot].type);
+            patternEditor.setPreviousUsedFx(
+              previousFxName < FX_COUNT - FX_COUNT_HIDDEN_FXes ? previousFxName : 0);
         }
     }
 
@@ -1825,6 +1861,8 @@ AUDIO_CORE_RAM int16_t Sequencer::getFxMax(uint8_t fxID, bool forRandom)
         case fx.FX_TYPE_CHANCE: return forRandom ? fx.CHANCE_PROB_MAX : fx.CHANCE_MAX;
 
         case fx.FX_TYPE_BREAK_PATTERN: return 1;
+        case fx.FX_TYPE_STEP_JUMP: return 128;
+        case fx.FX_TYPE_CONDITION: return 172;
 
         case fx.FX_TYPE_MICROMOVE: return 100;
         case fx.FX_TYPE_TEMPO: return MAX_TEMPO_FX;
@@ -1875,6 +1913,8 @@ AUDIO_CORE_RAM int16_t Sequencer::getFxMin(uint8_t fxID, bool forRandom)
         case fx.FX_TYPE_SWING: return 25;
         case fx.FX_TYPE_PANNING: return 0;
         case fx.FX_TYPE_BREAK_PATTERN: return 1;
+        case fx.FX_TYPE_STEP_JUMP: return 1;
+        case fx.FX_TYPE_CONDITION: return 0;
         case fx.FX_TYPE_ROLL: return fx.ROLL_PERIOD_MIN;
         case fx.FX_TYPE_MIDI_CHORD: return MIN_CHORD;
 
@@ -1891,6 +1931,8 @@ int16_t Sequencer::getFxDefault(uint8_t fxID)
         case fx.FX_TYPE_SWING: return 50;
         case fx.FX_TYPE_ROLL: return 1;
         case fx.FX_TYPE_BREAK_PATTERN: return 1;
+        case fx.FX_TYPE_STEP_JUMP: return 1;
+        case fx.FX_TYPE_CONDITION: return 50;
         case fx.FX_TYPE_PANNING: return 50;
         case fx.FX_TYPE_MICROTUNING: return 99;
         case fx.FX_TYPE_MIDI_CHORD: return MIN_CHORD;
@@ -2053,8 +2095,10 @@ void Sequencer::makeFxValLabelWithAlgin(char* ptr,
             strncpy(ptr, valAfterCorrection > 0 ? "BRK" : "---", len);
             break;
         case fx.FX_TYPE_CHANCE:
+        case fx.FX_TYPE_CONDITION:
         {
-            if (valueFromFx <= fx.CHANCE_PROB_MAX)
+            if ((fxType == fx.FX_TYPE_CHANCE && valueFromFx <= fx.CHANCE_PROB_MAX) ||
+                (fxType == fx.FX_TYPE_CONDITION && valueFromFx <= 100))
             {
                 if (align == fxValLabelAlign_right)
                 {
@@ -2065,15 +2109,15 @@ void Sequencer::makeFxValLabelWithAlgin(char* ptr,
                     snprintf(ptr, len, "%i", valAfterCorrection);
                 }
             }
-            else if (valueFromFx == fx.CHANCE_GROUP_WITH_LAST)
+            else if (fxType == fx.FX_TYPE_CHANCE && valueFromFx == fx.CHANCE_GROUP_WITH_LAST)
             {
                 strncpy(ptr, align == fxValLabelAlign_right ? " GL" : "GL", len);
             }
-            else if (valueFromFx == fx.CHANCE_NOT_LAST)
+            else if (fxType == fx.FX_TYPE_CHANCE && valueFromFx == fx.CHANCE_NOT_LAST)
             {
                 strncpy(ptr, align == fxValLabelAlign_right ? " !L" : "!L", len);
             }
-            else if (valueFromFx >= fx.CHANCE_PLAY_SKIP_START &&
+            else if (fxType == fx.FX_TYPE_CHANCE && valueFromFx >= fx.CHANCE_PLAY_SKIP_START &&
                      valueFromFx <= fx.CHANCE_PLAY_SKIP_END)
             {
                 uint8_t idx = valueFromFx - fx.CHANCE_PLAY_SKIP_START;
@@ -2081,12 +2125,28 @@ void Sequencer::makeFxValLabelWithAlgin(char* ptr,
                 uint8_t m = 1 + idx % fx.CHANCE_CYCLE_STEPS;
                 snprintf(ptr, len, "%u:%u", n, m);
             }
-            else if (valueFromFx >= fx.CHANCE_SKIP_PLAY_START &&
+            else if (fxType == fx.FX_TYPE_CHANCE && valueFromFx >= fx.CHANCE_SKIP_PLAY_START &&
                      valueFromFx <= fx.CHANCE_SKIP_PLAY_END)
             {
                 uint8_t idx = valueFromFx - fx.CHANCE_SKIP_PLAY_START;
                 uint8_t n = 1 + idx / fx.CHANCE_CYCLE_STEPS;
                 uint8_t m = 1 + idx % fx.CHANCE_CYCLE_STEPS;
+                snprintf(ptr, len, "S%u%u", n, m);
+            }
+            else if (fxType == fx.FX_TYPE_CONDITION && valueFromFx >= 101 &&
+                     valueFromFx <= 136)
+            {
+                uint8_t idx = valueFromFx - 101;
+                uint8_t n = 1 + idx / 6;
+                uint8_t m = 1 + idx % 6;
+                snprintf(ptr, len, "%u:%u", n, m);
+            }
+            else if (fxType == fx.FX_TYPE_CONDITION && valueFromFx >= 137 &&
+                     valueFromFx <= 172)
+            {
+                uint8_t idx = valueFromFx - 137;
+                uint8_t n = 1 + idx / 6;
+                uint8_t m = 1 + idx % 6;
                 snprintf(ptr, len, "S%u%u", n, m);
             }
             break;
