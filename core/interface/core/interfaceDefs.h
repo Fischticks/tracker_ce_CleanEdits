@@ -595,10 +595,10 @@ class InterfaceGlobals
 
     char* fxDescPtr(int16_t id)
     {
-        if (id >= 0)
+        if (id >= 0 && id < FX_COUNT)
             return (char*)fxDescriptions[id];
-        else
-            return nullptr;
+
+        return nullptr;
     }
 
     // oswiezanie listy plikow w sampleloaderze
