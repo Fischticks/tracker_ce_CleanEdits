@@ -44,13 +44,10 @@ const char firmwareVersionLabelFormatBeta[] = "%d.%d.%d " FW_EDITION_NAME " beta
 
 const uint8_t PROJECT_FILE_VERSION = 17;   // wersja struktury pliku projektu
 const uint8_t INSTRUMENT_FILE_VERSION = 11; // Sample FX + Instrument Modulation extension
-#ifdef MOD_PATTERN_BPM
-// 8: strPattern::rezerwa2/3 = Pattern BPM (0 = OFF). Version 7 is intentionally skipped: it is reserved for
-// the Master Multiplier extension (rezerwa1), which this firmware does not carry.
-const uint8_t PATTERN_FILE_VERSION = 8;
-#else
-const uint8_t PATTERN_FILE_VERSION = 6;
-#endif
+// Shared pattern format for all feature configurations. Version 7 introduced the historical
+// Master Multiplier in rezerwa1; version 8 introduced Pattern BPM in rezerwa2/3.
+// Version 9 adds the extended Master Length range while preserving both earlier fields.
+const uint8_t PATTERN_FILE_VERSION = 9;
 
 const uint8_t CONFIG_STRUCT_VER = 10;
 
