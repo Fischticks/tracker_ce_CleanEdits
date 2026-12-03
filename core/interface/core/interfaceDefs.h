@@ -355,13 +355,9 @@ class InterfaceGlobals
     }
     uint8_t fxNameCount()
     {
-        for (uint8_t count = 1; count < FX_COUNT; count++)
-        {
-            if (fxIDs[count] == 0)
-                return count;
-        }
-
-        return 0;
+        // fxIDs is a fixed-size registry with no trailing zero sentinel. FX_COUNT is
+        // therefore the authoritative number of registered entries.
+        return FX_COUNT;
     }
 
     static constexpr uint8_t fxIDs[FX_COUNT] = {
