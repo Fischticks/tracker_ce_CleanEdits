@@ -184,27 +184,38 @@ void Sequencer::fillLinearFx(int16_t fxIndex,
 
 uint8_t Sequencer::generateRandomFx()
 {
-    // FX UI order is not the same as the internal FX ID order. Select from the visible
-    // registry and translate through fxIDs rather than treating the UI count as an ID range.
+    // Build a bounded candidate set from the visible UI registry. UI indices and internal
+    // FX IDs are distinct; control-only effects are excluded explicitly.
     constexpr uint8_t kFirstRandomFxIndex = 2; // Skip None and Off.
     constexpr uint8_t kVisibleFxCount = FX_COUNT - FX_COUNT_HIDDEN_FXes;
-    constexpr uint8_t kMaxAttempts = 100;
 
-    for (uint8_t attempt = 0; attempt < kMaxAttempts; attempt++)
+    auto isRandomCandidate = [](uint8_t fxId) {
+        return fxId != fx.FX_TYPE_TEMPO && fxId != fx.FX_TYPE_BREAK_PATTERN &&
+               fxId != fx.FX_TYPE_STEP_JUMP && fxId != fx.FX_TYPE_CONDITION;
+    };
+
+    uint8_t candidateCount = 0;
+    for (uint8_t uiIndex = kFirstRandomFxIndex; uiIndex < kVisibleFxCount; uiIndex++)
     {
-        const uint8_t uiIndex = utilMathRandom::random(kFirstRandomFxIndex, kVisibleFxCount);
-        const uint8_t fxId = interfaceGlobals.fxIDs[uiIndex];
-
-        // Tempo is a pattern-wide control effect and should not be inserted by random fill.
-        if (fxId != fx.FX_TYPE_TEMPO && fxId != fx.FX_TYPE_BREAK_PATTERN &&
-            fxId != fx.FX_TYPE_STEP_JUMP && fxId != fx.FX_TYPE_CONDITION)
-        {
-            return fxId;
-        }
+        if (isRandomCandidate(interfaceGlobals.fxIDs[uiIndex]))
+            candidateCount++;
     }
 
-    // A valid visible effect is preferable to returning an uninitialized or excluded ID
-    // if the registry is changed so that the retry filter rejects every candidate.
+    if (candidateCount == 0)
+        return fx.FX_TYPE_VOLUME;
+
+    uint8_t selectedCandidate = utilMathRandom::random(0, candidateCount);
+    for (uint8_t uiIndex = kFirstRandomFxIndex; uiIndex < kVisibleFxCount; uiIndex++)
+    {
+        const uint8_t fxId = interfaceGlobals.fxIDs[uiIndex];
+        if (!isRandomCandidate(fxId))
+            continue;
+
+        if (selectedCandidate == 0)
+            return fxId;
+        selectedCandidate--;
+    }
+
     return fx.FX_TYPE_VOLUME;
 }
 
