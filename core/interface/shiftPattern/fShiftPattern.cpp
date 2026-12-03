@@ -69,6 +69,17 @@ void cShiftPattern::setPatternDivider(uint8_t divider)
     newFileManager.setProjectStructChanged();
 }
 
+uint8_t cShiftPattern::getMasterLength()
+{
+    return Sequencer::getPatternMasterLength(sequencer.getPatternToUI());
+}
+
+void cShiftPattern::setMasterLength(uint8_t multiplier)
+{
+    Sequencer::setPatternMasterLength(sequencer.getPatternToUI(), multiplier);
+    newFileManager.setActualPatternStructChanged();
+}
+
 #ifdef MOD_PATTERN_BPM
 uint16_t cShiftPattern::getBpm()
 {
@@ -163,7 +174,8 @@ bool cShiftPattern::isColumnSelectable(uint8_t column) const
     {
         case kColCategory:
         case kColLength:
-        case kColDivider: return true;
+        case kColDivider:
+        case kColMasterLength: return true;
 #ifdef MOD_PATTERN_BPM
         case kColBpm: return true;
 #endif
@@ -259,6 +271,7 @@ void cShiftPattern::resetSelectedValue(uint8_t column)
     {
         case kColLength: setPatternLength(32); break;
         case kColDivider: setPatternDivider(4); break;
+        case kColMasterLength: setMasterLength(1); break;
 #ifdef MOD_PATTERN_BPM
         case kColBpm: setBpm(0); break; // OFF follows the Project BPM
 #endif
@@ -294,6 +307,18 @@ void cShiftPattern::changeSelectedValue(int16_t value)
             if (next != getPatternDivider())
             {
                 setPatternDivider(next);
+            }
+            break;
+        }
+        case kColMasterLength:
+        {
+            const int16_t next =
+              clamp<int>((int)getMasterLength() + value,
+                         Sequencer::kMasterLengthMin,
+                         Sequencer::kMasterLengthMax);
+            if (next != getMasterLength())
+            {
+                setMasterLength(next);
             }
             break;
         }
