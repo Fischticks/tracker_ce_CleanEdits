@@ -112,3 +112,7 @@ The Pattern features are not modified by Sample Playback Markers (`mtSequencer.*
 
 No file is modified by both Pattern features. Pattern Settings reads the Pattern BPM only through the accessors Pattern BPM adds to
 `mtSequencer.h`.
+
+## Open investigations
+
+- [MDMULT `.psyn` load freeze](../investigations/mdmult-load-freeze/README.md): under investigation; no firmware change yet.
