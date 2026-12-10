@@ -140,7 +140,7 @@ const uint8_t FX_COUNT = 47;
 const uint8_t FX_COUNT = 46;
 #endif
 #ifdef MOD_RETRIGGER_FX
-const uint8_t FX_COUNT_HIDDEN_FXes = 2; // Keep Break Pattern and appended Retrigger out of random-FX selection.
+const uint8_t FX_COUNT_HIDDEN_FXes = 1; // Keep Break Pattern hidden; Retrigger is now the final visible FX.
 #else
 const uint8_t FX_COUNT_HIDDEN_FXes = 1; // ile fxów na końcu listy jest ukrytych
 #endif
