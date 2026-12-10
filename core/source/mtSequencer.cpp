@@ -821,11 +821,19 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 
 #ifdef MOD_RETRIGGER_FX
                     case fx.FX_TYPE_RETRIGGER:
-                        killFxOnSlot(row, fxIndex);
+                    {
+                        // Replacing an active Retrigger in the same slot must not send
+                        // note-off before activation captures the live sample volume.
+                        const bool replacingActiveRetrigger =
+                          playerRow.retrigger.isOn && playerRow.retrigger.fxSlot == fxIndex &&
+                          _fx.value >= 0x01 && _fx.value <= 0xC0;
+                        if (!replacingActiveRetrigger)
+                            killFxOnSlot(row, fxIndex);
                         playerRow.roll.reset();
                         activateRetriggerFx(row, fxIndex, _fx.value, stepSent, true);
                         atLeastOneFx = 1;
                         break;
+                    }
 #endif
 
                     case fx.FX_TYPE_ARP: playerRow.arp.reset(); break;
@@ -3804,21 +3812,32 @@ AUDIO_CORE_RAM void Sequencer::activateRetriggerFx(
     retrigger.firstEventPending = firstEvent;
     retrigger.skipFirstTick = !firstEvent;
 
-    int baseVolume = baseStep.volume >= 0
+    int baseVolume = 0;
+    if (firstEvent && isSampleInstrument(baseStep.instrument) && isSampleTrack(row))
+    {
+        // Roll's FX-only path starts from the sample player's effective volume, not
+        // the source step's stored velocity. This lets a new Retrigger direction
+        // inherit the exact level reached by the preceding Roll/Retrigger ramp.
+        baseVolume = instrumentPlayer[row].getMostSignificantVolume();
+    }
+    else
+    {
+        // A note-triggered Retrigger starts from that note's own source velocity.
+        // For non-sample FX-only destinations, Roll uses the stored sent-step volume.
+        baseVolume = baseStep.volume >= 0
                        ? baseStep.volume
                        : getInstrumentVolume(baseStep.instrument);
-    for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
-    {
-        if ((fxIndex != slot || firstEvent) && baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
+        for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
         {
-            baseVolume = baseStep.fx[fxIndex].value;
-            break;
+            if ((fxIndex != slot || firstEvent) &&
+                baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
+            {
+                baseVolume = baseStep.fx[fxIndex].value;
+                break;
+            }
         }
     }
 
-    // Match Roll's reference-volume behavior: use the explicit step/paired FX volume
-    // when present, otherwise the instrument's configured volume. Do not use the live
-    // sample-player volume here; it may already contain the previous Retrigger ramp.
     retrigger.baseVolume = clamp<int>(baseVolume, 0, 100);
     retrigger.currentVolume = retrigger.baseVolume;
 
