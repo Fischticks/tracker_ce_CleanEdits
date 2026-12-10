@@ -60,6 +60,9 @@ Always run `make clean` after changing feature definitions because compiler flag
 - [ ] Interval `10` is 48 uSteps; interval `40` is 192 uSteps.
 - [ ] Intervals continue across ordinary pattern-step boundaries.
 - [ ] FX-only activation immediately retriggers the previously active note.
+- [ ] FX-only Rising/Falling captures the live sample volume and inherits the current level when taking over from Roll or changing direction.
+- [ ] Replacing an active FX-only Retrigger in the same FX slot does not release the note before capturing its current effective volume.
+- [ ] A new note-triggered Retrigger starts a fresh ramp from that new note's source velocity.
 - [ ] Every replacement sends note-off immediately before note-on.
 - [ ] Playback stop, explicit note-off, FX Off, new-note replacement, and cancellation do not leave stuck notes.
 - [ ] Retrigger wins over Roll in either FX-slot order.
