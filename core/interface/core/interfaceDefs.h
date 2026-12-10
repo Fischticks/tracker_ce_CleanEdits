@@ -410,10 +410,10 @@ class InterfaceGlobals
         Sequencer::strFxConsts::enFxType::FX_TYPE_SEND_CC_E,
         Sequencer::strFxConsts::enFxType::FX_TYPE_SEND_CC_F,
         Sequencer::strFxConsts::enFxType::FX_TYPE_MIDI_CHORD,
-        Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
 #ifdef MOD_RETRIGGER_FX
         Sequencer::strFxConsts::enFxType::FX_TYPE_RETRIGGER,
 #endif
+        Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
 
     };
 
@@ -472,11 +472,11 @@ class InterfaceGlobals
                                                                   "e - CC E",
                                                                   "f - CC F",
 #endif
-                                                                  "0 - MIDI Chord",
-                                                                  "x - Break pattern"
+                                                                  "0 - MIDI Chord"
 #ifdef MOD_RETRIGGER_FX
                                                                   , "T - Retrigger"
 #endif
+                                                                  , "x - Break pattern"
     };
 
     static constexpr char fxShortNames[FX_COUNT][FX_NAME_SIZE + 4] = { "None",
@@ -532,11 +532,11 @@ class InterfaceGlobals
                                                                        "CC E",
                                                                        "CC F",
 #endif
-                                                                       "MIDI Chord",
-                                                                       "Break pattern"
+                                                                       "MIDI Chord"
 #ifdef MOD_RETRIGGER_FX
                                                                        , "Retrigger"
 #endif
+                                                                       , "Break pattern"
     };
 
     static constexpr const char* ptrAllFxNames[FX_COUNT + 1] = {
