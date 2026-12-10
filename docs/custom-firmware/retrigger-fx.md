@@ -19,7 +19,7 @@ Retrigger is a dedicated Pattern FX command. It does not change the existing Rol
   - Falling: `81`–`C0`
 - The UI shows the decoded interval in uppercase hex. Rising uses an `R` prefix and Falling uses an `F` prefix (for example `R10` or `F10`).
 - Normal preserves the source note velocity. Rising/Falling change velocity on each Retrigger event, never pitch.
-- The current prototype uses 8 percentage points per event in the normalized 0–100 volume domain, clamped at 100/0. This curve is an implementation choice for hardware audition, not a final user-approved curve.
+- Rising/Falling use 8 percentage points per event in the normalized 0–100 volume domain, clamped at 100/0. Each ramp is calculated from an immutable source-note velocity and its event count; a new note starts a fresh ramp. The reference velocity is the explicit step volume, a paired Volume FX value, or the instrument's configured volume (matching Roll's reference-volume fallback). The live sample-player volume is not used as the next note's reference.
 - Each event releases the currently active note immediately before sending the replacement note-on. There is no half-interval gate or independent timed note-off.
 - Empty-step/FX-only activation is supported and fires its first Retrigger event immediately; normal note activation waits one complete configured interval.
 - Retrigger has an independent per-track scheduler and takes precedence over Roll on the same step regardless of FX-slot order.
