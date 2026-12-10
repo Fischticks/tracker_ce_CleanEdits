@@ -3892,17 +3892,20 @@ AUDIO_CORE_RAM void Sequencer::processRetriggerFx(uint8_t row)
     if (retrigger.mode == kRetriggerModeRising ||
         retrigger.mode == kRetriggerModeFalling)
     {
-        // Derive every event from the immutable source-note velocity. This avoids
-        // inheriting a modified live sample volume and makes the ramp deterministic.
-        if (retrigger.eventCount < 0xFFFF)
-            ++retrigger.eventCount;
-
+        // The first event uses the captured reference volume unchanged. Later events
+        // move by one increment each, so an FX-only Rising Retrigger can begin at the
+        // sample player's current level (including zero after a short hit has decayed).
         const int velocityDelta =
           static_cast<int>(kRetriggerVelocityIncrement) * retrigger.eventCount;
         const int eventVolume = retrigger.mode == kRetriggerModeRising
                                   ? static_cast<int>(retrigger.baseVolume) + velocityDelta
                                   : static_cast<int>(retrigger.baseVolume) - velocityDelta;
         retrigger.currentVolume = clamp<int>(eventVolume, 0, 100);
+
+        // eventCount is the number of increments applied after the initial reference
+        // event: event 1 = baseVolume, event 2 = baseVolume +/- increment, etc.
+        if (retrigger.eventCount < 0xFFFF)
+            ++retrigger.eventCount;
     }
 
     // Keep the stored step (including the Retrigger command) intact for note-off
