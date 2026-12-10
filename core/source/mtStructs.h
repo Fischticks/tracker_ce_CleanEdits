@@ -133,7 +133,11 @@ const uint8_t SYNTH_INSTRUMENTS_START_IDX = MIDI_INSTRUMENTS_START_IDX + kMidiIn
 const uint8_t PATTERN_INDEX_MIN = 1;
 const uint8_t PATTERN_INDEX_MAX = 255;
 
+#ifdef MOD_RETRIGGER_FX
+const uint8_t FX_MAX = 51;
+#else
 const uint8_t FX_MAX = 49;
+#endif
 #ifdef MOD_RETRIGGER_FX
 const uint8_t FX_COUNT = 47;
 #else
