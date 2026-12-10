@@ -3811,7 +3811,7 @@ AUDIO_CORE_RAM void Sequencer::activateRetriggerFx(
 
     for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
     {
-        if (fxIndex != slot && baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
+        if ((fxIndex != slot || firstEvent) && baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
         {
             baseVolume = baseStep.fx[fxIndex].value;
             hasVolumeFx = true;
