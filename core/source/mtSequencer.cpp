@@ -336,12 +336,16 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 
         if ((playerRow.stepTimer >= playerRow.stepLength))
         {
-
-            playerRow.stepOpen = 0;
-            playerRow.roll.reset();
 #ifdef MOD_RETRIGGER_FX
+            if (playerRow.retrigger.isOn && playerRow.noteOpen)
+            {
+                sendNoteOff(row, &playerRow.stepSent);
+                playerRow.noteOpen = 0;
+            }
             playerRow.retrigger.reset();
 #endif
+            playerRow.stepOpen = 0;
+            playerRow.roll.reset();
         }
     }
     if (playerRow.noteOpen)
@@ -889,6 +893,14 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         {
             // looks weird but keeps logic from commit
             // "Send NOTE OFF to held MIDI notes on track when track muted or sample played"
+#ifdef MOD_RETRIGGER_FX
+            if (playerRow.retrigger.isOn && playerRow.noteOpen)
+            {
+                // Retrigger owns a held note even for sample destinations.
+                sendNoteOff(row, &playerRow.stepSent);
+            }
+            else
+#endif
             if (isMidiInstrument(playerRow.stepToSend.instrument) ||
                 isSynthInstrument(playerRow.stepToSend.instrument) ||
                 isMidiInstrument(playerRow.stepSent.instrument) ||
@@ -1104,7 +1116,19 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                 stepToSend.note = clamp<int>(stepToSend.note + playerRow.tuneMidi.tune, 0, 127);
             }
 
-            sendNoteOn(row, &stepToSend);
+#ifdef MOD_RETRIGGER_FX
+            if (playerRow.retrigger.isOn)
+            {
+                strPlayer::strPlayerTrack::strSendStep initialRetriggerStep = stepToSend;
+                initialRetriggerStep.fx[playerRow.retrigger.fxSlot].type = fx.FX_TYPE_NONE;
+                initialRetriggerStep.fx[playerRow.retrigger.fxSlot].value = 0;
+                sendNoteOn(row, &initialRetriggerStep);
+            }
+            else
+#endif
+            {
+                sendNoteOn(row, &stepToSend);
+            }
 
             playerRow.stepOpen = 1;
             playerRow.noteOpen = 1;
@@ -3562,7 +3586,14 @@ AUDIO_CORE_RAM void Sequencer::killFxOnSlot(uint8_t row, uint8_t slot)
     }
 #ifdef MOD_RETRIGGER_FX
     if (player.track[row].retrigger.isOn && player.track[row].retrigger.fxSlot == slot)
+    {
+        if (player.track[row].noteOpen)
+        {
+            sendNoteOff(row, &player.track[row].stepSent);
+            player.track[row].noteOpen = 0;
+        }
         player.track[row].retrigger.reset();
+    }
 #endif
 }
 
@@ -3784,8 +3815,18 @@ AUDIO_CORE_RAM void Sequencer::activateRetriggerFx(
         }
     }
 
+    bool hasVolumeFx = false;
+    for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
+    {
+        if (fxIndex != slot && baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
+        {
+            hasVolumeFx = true;
+            break;
+        }
+    }
+
     if (isSampleInstrument(baseStep.instrument) && isSampleTrack(row) &&
-        baseStep.volume < 0)
+        baseStep.volume < 0 && !hasVolumeFx)
     {
         baseVolume = instrumentPlayer[row].getMostSignificantVolume();
     }
@@ -3808,7 +3849,10 @@ AUDIO_CORE_RAM void Sequencer::processRetriggerFx(uint8_t row)
 
     if (isTrackEngineMuted(row) || !playerRow.stepOpen || playerRow.stepSent.note < 0)
     {
-        retrigger.reset();
+        if (playerRow.noteOpen)
+            stopOpenNoteOnTrack(row);
+        else
+            retrigger.reset();
         return;
     }
 
@@ -3850,18 +3894,26 @@ AUDIO_CORE_RAM void Sequencer::processRetriggerFx(uint8_t row)
     // Keep the stored step (including the Retrigger command) intact for note-off
     // ownership and future events. Only sanitize the temporary dispatch copy.
     strPlayer::strPlayerTrack::strSendStep retriggerStep = playerRow.stepSent;
-    retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_NONE;
-    retriggerStep.fx[retrigger.fxSlot].value = 0;
+    const bool retriggerFxStillInStep =
+      retriggerStep.fx[retrigger.fxSlot].type == fx.FX_TYPE_RETRIGGER;
+    if (retriggerFxStillInStep)
+    {
+        retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_NONE;
+        retriggerStep.fx[retrigger.fxSlot].value = 0;
+    }
 
     if (retrigger.mode != kRetriggerModeNormal)
     {
-        if (isSampleInstrument(retriggerStep.instrument) && isSampleTrack(row))
+        if (isSampleInstrument(retriggerStep.instrument) && isSampleTrack(row) &&
+            retriggerFxStillInStep)
         {
             retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_VOLUME;
             retriggerStep.fx[retrigger.fxSlot].value = retrigger.currentVolume;
         }
         else
         {
+            // On FX-only activation the source note's FX slots belong to that note;
+            // use its per-note volume field instead of overwriting an unrelated FX.
             retriggerStep.volume = retrigger.currentVolume;
         }
     }
