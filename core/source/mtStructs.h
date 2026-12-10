@@ -134,7 +134,7 @@ const uint8_t PATTERN_INDEX_MIN = 1;
 const uint8_t PATTERN_INDEX_MAX = 255;
 
 #ifdef MOD_RETRIGGER_FX
-const uint8_t FX_MAX = 51;
+const uint8_t FX_MAX = 52;
 #else
 const uint8_t FX_MAX = 49;
 #endif
@@ -143,7 +143,11 @@ const uint8_t FX_COUNT = 47;
 #else
 const uint8_t FX_COUNT = 46;
 #endif
+#ifdef MOD_RETRIGGER_FX
+const uint8_t FX_COUNT_HIDDEN_FXes = 2; // Keep Break Pattern and appended Retrigger out of random-FX selection.
+#else
 const uint8_t FX_COUNT_HIDDEN_FXes = 1; // ile fxów na końcu listy jest ukrytych
+#endif
 
 const uint8_t FX_VALUE_MAX = 127;
 
