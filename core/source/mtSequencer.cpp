@@ -3557,9 +3557,11 @@ AUDIO_CORE_RAM void Sequencer::cancelFxes()
     {
 #ifdef MOD_RETRIGGER_FX
         if (player.track[a].retrigger.isOn && player.track[a].noteOpen)
-            stopOpenNoteOnTrack(a);
-        else
-            player.track[a].retrigger.reset();
+        {
+            sendNoteOff(a, &player.track[a].stepSent);
+            player.track[a].noteOpen = 0;
+        }
+        player.track[a].retrigger.reset();
 #endif
         player.track[a].roll.reset();
         player.track[a].arp.reset();
@@ -3805,21 +3807,13 @@ AUDIO_CORE_RAM void Sequencer::activateRetriggerFx(
     int baseVolume = baseStep.volume >= 0
                        ? baseStep.volume
                        : getInstrumentVolume(baseStep.instrument);
+    bool hasVolumeFx = false;
 
     for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
     {
         if (fxIndex != slot && baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
         {
             baseVolume = baseStep.fx[fxIndex].value;
-            break;
-        }
-    }
-
-    bool hasVolumeFx = false;
-    for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
-    {
-        if (fxIndex != slot && baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
-        {
             hasVolumeFx = true;
             break;
         }
@@ -3896,10 +3890,17 @@ AUDIO_CORE_RAM void Sequencer::processRetriggerFx(uint8_t row)
     strPlayer::strPlayerTrack::strSendStep retriggerStep = playerRow.stepSent;
     const bool retriggerFxStillInStep =
       retriggerStep.fx[retrigger.fxSlot].type == fx.FX_TYPE_RETRIGGER;
-    if (retriggerFxStillInStep)
+
+    // An FX-only Retrigger is stored on a different step from the source note.
+    // Strip any old Retrigger command from the dispatch copy without disturbing
+    // unrelated FX that belong to the source note.
+    for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
     {
-        retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_NONE;
-        retriggerStep.fx[retrigger.fxSlot].value = 0;
+        if (retriggerStep.fx[fxIndex].type == fx.FX_TYPE_RETRIGGER)
+        {
+            retriggerStep.fx[fxIndex].type = fx.FX_TYPE_NONE;
+            retriggerStep.fx[fxIndex].value = 0;
+        }
     }
 
     if (retrigger.mode != kRetriggerModeNormal)
