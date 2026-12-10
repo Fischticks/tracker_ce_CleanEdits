@@ -3819,12 +3819,9 @@ AUDIO_CORE_RAM void Sequencer::activateRetriggerFx(
         }
     }
 
-    if (isSampleInstrument(baseStep.instrument) && isSampleTrack(row) &&
-        baseStep.volume < 0 && !hasVolumeFx)
-    {
-        baseVolume = instrumentPlayer[row].getMostSignificantVolume();
-    }
-
+    // Match Roll's reference-volume behavior: use the explicit step/paired FX volume
+    // when present, otherwise the instrument's configured volume. Do not use the live
+    // sample-player volume here; it may already contain the previous Retrigger ramp.
     retrigger.baseVolume = clamp<int>(baseVolume, 0, 100);
     retrigger.currentVolume = retrigger.baseVolume;
 
@@ -3874,15 +3871,20 @@ AUDIO_CORE_RAM void Sequencer::processRetriggerFx(uint8_t row)
 
     retrigger.countdown = retrigger.interval;
 
-    if (retrigger.mode == kRetriggerModeRising)
+    if (retrigger.mode == kRetriggerModeRising ||
+        retrigger.mode == kRetriggerModeFalling)
     {
-        retrigger.currentVolume =
-          std::min<int>(100, retrigger.currentVolume + kRetriggerVelocityIncrement);
-    }
-    else if (retrigger.mode == kRetriggerModeFalling)
-    {
-        retrigger.currentVolume =
-          std::max<int>(0, retrigger.currentVolume - kRetriggerVelocityIncrement);
+        // Derive every event from the immutable source-note velocity. This avoids
+        // inheriting a modified live sample volume and makes the ramp deterministic.
+        if (retrigger.eventCount < 0xFFFF)
+            ++retrigger.eventCount;
+
+        const int velocityDelta =
+          static_cast<int>(kRetriggerVelocityIncrement) * retrigger.eventCount;
+        const int eventVolume = retrigger.mode == kRetriggerModeRising
+                                  ? static_cast<int>(retrigger.baseVolume) + velocityDelta
+                                  : static_cast<int>(retrigger.baseVolume) - velocityDelta;
+        retrigger.currentVolume = clamp<int>(eventVolume, 0, 100);
     }
 
     // Keep the stored step (including the Retrigger command) intact for note-off
