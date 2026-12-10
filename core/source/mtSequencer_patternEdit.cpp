@@ -1835,6 +1835,9 @@ AUDIO_CORE_RAM int16_t Sequencer::getFxMax(uint8_t fxID, bool forRandom)
         case fx.FX_TYPE_SAMPLE_SLICE: return 47;
         case fx.FX_TYPE_REVERSE_PLAYBACK: return 1;
         case fx.FX_TYPE_ROLL: return (fx.ROLL_PERIOD_MAX + 1) * (fx.rollNoteDir_max + 1) - 1;
+#ifdef MOD_RETRIGGER_FX
+        case fx.FX_TYPE_RETRIGGER: return 0xC0;
+#endif
 
         case fx.FX_TYPE_SEND_CC_A:
         case fx.FX_TYPE_SEND_CC_B:
@@ -1876,6 +1879,9 @@ AUDIO_CORE_RAM int16_t Sequencer::getFxMin(uint8_t fxID, bool forRandom)
         case fx.FX_TYPE_PANNING: return 0;
         case fx.FX_TYPE_BREAK_PATTERN: return 1;
         case fx.FX_TYPE_ROLL: return fx.ROLL_PERIOD_MIN;
+#ifdef MOD_RETRIGGER_FX
+        case fx.FX_TYPE_RETRIGGER: return 0x01;
+#endif
         case fx.FX_TYPE_MIDI_CHORD: return MIN_CHORD;
 
         case fx.FX_TYPE_BIT_DEPTH: return BIT_DEPTH_MIN;
@@ -1890,6 +1896,9 @@ int16_t Sequencer::getFxDefault(uint8_t fxID)
         case fx.FX_TYPE_TEMPO: return 60;
         case fx.FX_TYPE_SWING: return 50;
         case fx.FX_TYPE_ROLL: return 1;
+#ifdef MOD_RETRIGGER_FX
+        case fx.FX_TYPE_RETRIGGER: return 0x10;
+#endif
         case fx.FX_TYPE_BREAK_PATTERN: return 1;
         case fx.FX_TYPE_PANNING: return 50;
         case fx.FX_TYPE_MICROTUNING: return 99;
@@ -1987,6 +1996,29 @@ void Sequencer::makeFxValLabelWithAlgin(char* ptr,
 
     switch (fxType)
     {
+#ifdef MOD_RETRIGGER_FX
+        case fx.FX_TYPE_RETRIGGER:
+        {
+            uint8_t interval = valueFromFx;
+            char modeChar = ' ';
+            if (valueFromFx > 0x80)
+            {
+                interval = valueFromFx - 0x80;
+                modeChar = 'F';
+            }
+            else if (valueFromFx > 0x40)
+            {
+                interval = valueFromFx - 0x40;
+                modeChar = 'R';
+            }
+
+            if (align == fxValLabelAlign_center && modeChar == ' ')
+                snprintf(ptr, len, "%02X", interval);
+            else
+                snprintf(ptr, len, "%c%02X", modeChar, interval);
+            break;
+        }
+#endif
         case fx.FX_TYPE_ROLL:
         {
             char typeChar = getRollTypeChar(valueFromFx);
