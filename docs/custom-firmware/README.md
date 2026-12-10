@@ -28,7 +28,7 @@ A command-line `CUSTOM_DEFINES` replaces the whole default list for that build o
 (note: it is not additive, and a `CUSTOM_DEFINES` set in your shell environment overrides the file as well):
 
 ```
-make clean && make plus CUSTOM_DEFINES="-DMOD_PATTERN_BPM -DMOD_PATTERN_SETTINGS -DMOD_SAMPLE_BOUNDARY_CAPTURE -DMOD_LAZY_CHOP -DMOD_SHIFT_PATTERN_QUANTIZE -DMOD_MIDI_SLOT_SELECT"   # explicitly select all defaults
+make clean && make plus CUSTOM_DEFINES="-DMOD_PATTERN_BPM -DMOD_PATTERN_SETTINGS -DMOD_SAMPLE_BOUNDARY_CAPTURE -DMOD_LAZY_CHOP -DMOD_SHIFT_PATTERN_QUANTIZE -DMOD_MIDI_SLOT_SELECT -DMOD_RETRIGGER_FX"   # explicitly select all defaults
 make clean && make plus CUSTOM_DEFINES=""                          # no optional features (stock behaviour)
 ```
 
@@ -51,8 +51,9 @@ make clean && make plus CUSTOM_DEFINES=""                          # no optional
 | Lazy Chop | `MOD_LAZY_CHOP` | Enabled | – | [lazy-chop.md](lazy-chop.md) |
 | Shift + Pattern screen: Quantize (live-record quantize, Step Quantize, Note Off, Bypass) | `MOD_SHIFT_PATTERN_QUANTIZE` | Enabled (approved by the user) | `MOD_PATTERN_SETTINGS`; optional `MOD_PATTERN_BPM` | [shift-pattern-quantize.md](shift-pattern-quantize.md) |
 | MIDI Slot Select (Pattern Editor Instrument column) | `MOD_MIDI_SLOT_SELECT` | Enabled | – | [midi-slot-select.md](midi-slot-select.md) |
+| Retrigger FX | `MOD_RETRIGGER_FX` | Enabled | – | [retrigger-fx.md](retrigger-fx.md) |
 
-All six features are enabled in the default build for Original Tracker, Tracker+ and Tracker Mini. The exact default list is defined only in `custom-firmware.mk`.
+All seven features are enabled in the default build for Original Tracker, Tracker+ and Tracker Mini. The exact default list is defined only in `custom-firmware.mk`.
 
 **File-format warning:** with `MOD_PATTERN_BPM` the firmware saves pattern file version 8. Older stock firmware may not load projects
 saved that way; keep a backup of `Projects/` before using such a build on existing projects.
@@ -69,6 +70,9 @@ saved that way; keep a backup of `Projects/` before using such a build on existi
 - MIDI Slot Select (`MOD_MIDI_SLOT_SELECT`) maps incoming MIDI pitches to instrument slots in the Pattern Editor Instrument
   column. Its four preferences are global MIDI settings; the configuration storage extension is unconditional, so builds with
   the feature flag disabled preserve the same EEPROM layout. The runtime setting defaults Off.
+- Retrigger FX (`MOD_RETRIGGER_FX`) adds a separate pattern FX with independent per-track timing and true note replacement.
+  It uses existing sample/MIDI/synth note dispatch and has no dependency on the other custom features. The prototype's
+  Rising/Falling velocity ramp advances by 8 percentage points per event and remains subject to Tracker Plus hardware audition.
 
 ## Pattern file versions
 
@@ -84,19 +88,20 @@ The table is updated whenever another feature edits one of these files.
 
 | File | Features |
 |---|---|
-| `core/source/mtSequencer.cpp` | Pattern BPM, Quantize |
-| `core/source/mtSequencer.h` | Pattern BPM, Quantize |
-| `core/source/mtSequencer_patternEdit.cpp` | Quantize (`setSelectionNote`) |
+| `core/source/mtSequencer.cpp` | Pattern BPM, Quantize, Retrigger FX |
+| `core/source/mtSequencer.h` | Pattern BPM, Quantize, Retrigger FX |
+| `core/source/mtSequencer_patternEdit.cpp` | Quantize (`setSelectionNote`), Retrigger FX |
 | `core/FileManager/WorkspaceProjectLoad.cpp` | Quantize (settings reset) |
 | `core/interface/shiftPattern/*` | Pattern Settings, Quantize (category list and dispatch) |
-| `core/source/mtStructs.h` | Pattern BPM, MIDI Slot Select |
+| `core/source/mtStructs.h` | Pattern BPM, MIDI Slot Select, Retrigger FX |
 | `core/source/mtConfig.cpp` | MIDI Slot Select |
 | `core/source/mtMidi.cpp` | MIDI Slot Select |
 | `core/source/mtMidiSlotSelect.cpp/.h`, `mtMidiSlotSelectMapping.h` | MIDI Slot Select |
 | `core/interface/configEditor/configMenu.cpp`, `configMenuDefs.h`, `gConfigEdit.cpp` | MIDI Slot Select |
 | `core/FileManager/fileManagerPattern.cpp` | Pattern BPM |
 | `core/interface/patternEditor/fPatternEdit.cpp`, `patternEditor.h` | Pattern Settings, Quantize (`fPatternEdit.cpp` cursor advance) |
-| `core/interface/core/interface.cpp`, `interfaceDefs.h` | Pattern Settings |
+| `core/interface/core/interface.cpp`, `interfaceDefs.h` | Pattern Settings, Retrigger FX (`interfaceDefs.h`) |
+| `core/interface/core/interfaceFxDesc.h` | Retrigger FX |
 
 Sample Playback Markers (Boundary Capture and Lazy Chop have independent definitions; both compile `samplePlayback/previewSession.*` when either is on):
 
