@@ -263,6 +263,9 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
     strPlayer::strPlayerTrack::strSendStep& stepSent = player.track[row].stepSent;
 
     bool forceFirstRollWhenNoNote = 0; // potrzebne jak rolka wchodzi jako efekt bez nuty
+#ifdef MOD_RETRIGGER_FX
+    bool hasRetriggerFx = false;
+#endif
 
     if (row == 0 && playerRow.uStep == 1 && isRec())
     {
@@ -304,6 +307,21 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         playerRow.cancelStep = 0;
     }
 
+#ifdef MOD_RETRIGGER_FX
+    // Scan both slots before processing either one so Retrigger always suppresses Roll,
+    // independent of FX slot order.
+    for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
+    {
+        const auto& candidate = stepToSend.fx[fxIndex];
+        if (candidate.type == fx.FX_TYPE_RETRIGGER &&
+            candidate.value >= 0x01 && candidate.value <= 0xC0)
+        {
+            hasRetriggerFx = true;
+            break;
+        }
+    }
+#endif
+
     //	******************************************************************************
     // 	odliczamy odpaloną nutę i stepa, step może zawierać kilka nut
     //	******************************************************************************
@@ -321,6 +339,9 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 
             playerRow.stepOpen = 0;
             playerRow.roll.reset();
+#ifdef MOD_RETRIGGER_FX
+            playerRow.retrigger.reset();
+#endif
         }
     }
     if (playerRow.noteOpen)
@@ -742,13 +763,25 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                 default: break;
             }
 
-            if (stepToSend.note == STEP_NOTE_EMPTY && !atLeastOneFx)
+            if (stepToSend.note == STEP_NOTE_EMPTY &&
+                (!atLeastOneFx
+#ifdef MOD_RETRIGGER_FX
+                 || _fx.type == fx.FX_TYPE_RETRIGGER
+#endif
+                ))
             {
                 // wysyłam tylko fxa jeśli nie ma nuty
                 switch (_fx.type)
                 {
                     case fx.FX_TYPE_NONE: break;
                     case fx.FX_TYPE_ROLL:
+#ifdef MOD_RETRIGGER_FX
+                        if (hasRetriggerFx)
+                        {
+                            playerRow.roll.reset();
+                            break;
+                        }
+#endif
                         killFxOnSlot(row, fxIndex);
 
                         playerRow.stepTimer = 1; // trza wyzerować na potrzeby przeliczania volume
@@ -781,6 +814,15 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                         }
 
                         break;
+
+#ifdef MOD_RETRIGGER_FX
+                    case fx.FX_TYPE_RETRIGGER:
+                        killFxOnSlot(row, fxIndex);
+                        playerRow.roll.reset();
+                        activateRetriggerFx(row, fxIndex, _fx.value, stepSent, true);
+                        atLeastOneFx = 1;
+                        break;
+#endif
 
                     case fx.FX_TYPE_ARP: playerRow.arp.reset(); break;
 
@@ -860,6 +902,10 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 
             playerRow.roll.reset();
             playerRow.arp.reset();
+#ifdef MOD_RETRIGGER_FX
+            // A new note terminates the previous Retrigger run.
+            playerRow.retrigger.reset();
+#endif
         }
 
         // EFEKTY WŁAŚCIWE
@@ -874,6 +920,13 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             switch (_fx.type)
             {
                 case fx.FX_TYPE_ROLL:
+#ifdef MOD_RETRIGGER_FX
+                    if (hasRetriggerFx)
+                    {
+                        playerRow.roll.reset();
+                        break;
+                    }
+#endif
                     killFxOnSlot(row, fxIndex);
 
                     if (rollValToPeriod(_fx.value) == fx.ROLL_PERIOD_NONE)
@@ -901,6 +954,14 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                     }
 
                     break;
+
+#ifdef MOD_RETRIGGER_FX
+                case fx.FX_TYPE_RETRIGGER:
+                    killFxOnSlot(row, fxIndex);
+                    playerRow.roll.reset();
+                    activateRetriggerFx(row, fxIndex, _fx.value, stepToSend, false);
+                    break;
+#endif
 
                 case fx.FX_TYPE_ARP:
                     if (_fxBis.type == fx.FX_TYPE_MIDI_CHORD && _fx.value > 0)
@@ -1003,6 +1064,14 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             playerRow.noteLength = rollValToMicroSteps(playerRow.roll.period) / 2;
             playerRow.stepOpen = 1;
         }
+#ifdef MOD_RETRIGGER_FX
+        if (playerRow.retrigger.isOn)
+        {
+            // Retrigger notes are held until replaced or explicitly terminated.
+            playerRow.noteLength = -1;
+            playerRow.stepOpen = 1;
+        }
+#endif
 
         if (stepToSend.note >= 0)
         {
@@ -1051,6 +1120,9 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             playerRow.noteOpen = 0;
             playerRow.stepOpen = 0;
             playerRow.roll.reset();
+#ifdef MOD_RETRIGGER_FX
+            playerRow.retrigger.reset();
+#endif
 
             playerRow.stepSent = playerRow.stepToSend;
         }
@@ -1124,6 +1196,13 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             playerRow.stepSent = playerRow.stepToSend;
         }
     }
+#ifdef MOD_RETRIGGER_FX
+    // Dedicated Retrigger scheduler. It is independent of Roll's stepTimer modulus.
+    else if (playerRow.stepOpen && playerRow.retrigger.isOn)
+    {
+        processRetriggerFx(row);
+    }
+#endif
     // rolka z patternu
     else if (playerRow.stepOpen && playerRow.roll.isOn)
     {
@@ -1562,6 +1641,10 @@ void Sequencer::stopOpenNoteOnTrack(int track, bool leaveStepOpen)
         player.track[track].recOpen = 0;
         sendNoteOff(track, &player.track[track].stepSent);
     }
+#ifdef MOD_RETRIGGER_FX
+    if (!leaveStepOpen)
+        player.track[track].retrigger.reset();
+#endif
 }
 
 AUDIO_CORE_RAM void Sequencer::stopManualNotes(void)
@@ -3448,12 +3531,24 @@ AUDIO_CORE_RAM void Sequencer::cancelFxes()
 
     for (uint8_t a = 0; a < kAllTracks; a++)
     {
+#ifdef MOD_RETRIGGER_FX
+        if (player.track[a].retrigger.isOn && player.track[a].noteOpen)
+            stopOpenNoteOnTrack(a);
+        else
+            player.track[a].retrigger.reset();
+#endif
         player.track[a].roll.reset();
         player.track[a].arp.reset();
     }
 }
 void Sequencer::cancelFxes(int8_t track)
 {
+#ifdef MOD_RETRIGGER_FX
+    if (player.track[track].retrigger.isOn && player.track[track].noteOpen)
+        stopOpenNoteOnTrack(track);
+    else
+        player.track[track].retrigger.reset();
+#endif
     player.track[track].roll.reset();
 }
 
@@ -3465,6 +3560,10 @@ AUDIO_CORE_RAM void Sequencer::killFxOnSlot(uint8_t row, uint8_t slot)
         player.track[row].roll.reset();
         player.track[row].arp.reset();
     }
+#ifdef MOD_RETRIGGER_FX
+    if (player.track[row].retrigger.isOn && player.track[row].retrigger.fxSlot == slot)
+        player.track[row].retrigger.reset();
+#endif
 }
 
 void Sequencer::enterPerformanceMode()
@@ -3624,6 +3723,161 @@ Sequencer::getRollVelo(uint8_t row, const strPlayer::strPlayerTrack::strSendStep
 
     return 127;
 }
+
+
+#ifdef MOD_RETRIGGER_FX
+namespace
+{
+constexpr uint8_t kRetriggerModeNormal = 0;
+constexpr uint8_t kRetriggerModeRising = 1;
+constexpr uint8_t kRetriggerModeFalling = 2;
+constexpr uint8_t kRetriggerVelocityIncrement = 8;
+}
+
+AUDIO_CORE_RAM void Sequencer::activateRetriggerFx(
+  uint8_t row,
+  uint8_t slot,
+  uint8_t encodedValue,
+  const strPlayer::strPlayerTrack::strSendStep& baseStep,
+  bool firstEvent)
+{
+    strPlayer::strPlayerTrack& playerRow = player.track[row];
+    auto& retrigger = playerRow.retrigger;
+
+    retrigger.reset();
+    if (encodedValue < 0x01 || encodedValue > 0xC0 || slot >= kStepFxSlots)
+        return;
+
+    uint8_t decodedInterval = encodedValue;
+    if (encodedValue > 0x80)
+    {
+        retrigger.mode = kRetriggerModeFalling;
+        decodedInterval = encodedValue - 0x80;
+    }
+    else if (encodedValue > 0x40)
+    {
+        retrigger.mode = kRetriggerModeRising;
+        decodedInterval = encodedValue - 0x40;
+    }
+    else
+    {
+        retrigger.mode = kRetriggerModeNormal;
+    }
+
+    retrigger.isOn = true;
+    retrigger.fxSlot = slot;
+    retrigger.interval = static_cast<uint16_t>(decodedInterval) * 3U;
+    retrigger.countdown = retrigger.interval;
+    retrigger.firstEventPending = firstEvent;
+    retrigger.skipFirstTick = !firstEvent;
+
+    int baseVolume = baseStep.volume >= 0
+                       ? baseStep.volume
+                       : getInstrumentVolume(baseStep.instrument);
+
+    for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
+    {
+        if (fxIndex != slot && baseStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
+        {
+            baseVolume = baseStep.fx[fxIndex].value;
+            break;
+        }
+    }
+
+    if (isSampleInstrument(baseStep.instrument) && isSampleTrack(row) &&
+        baseStep.volume < 0)
+    {
+        baseVolume = instrumentPlayer[row].getMostSignificantVolume();
+    }
+
+    retrigger.baseVolume = clamp<int>(baseVolume, 0, 100);
+    retrigger.currentVolume = retrigger.baseVolume;
+
+    // No timed gate is permitted while Retrigger owns this note.
+    playerRow.noteLength = -1;
+    playerRow.roll.reset();
+}
+
+AUDIO_CORE_RAM void Sequencer::processRetriggerFx(uint8_t row)
+{
+    strPlayer::strPlayerTrack& playerRow = player.track[row];
+    auto& retrigger = playerRow.retrigger;
+
+    if (!retrigger.isOn)
+        return;
+
+    if (isTrackEngineMuted(row) || !playerRow.stepOpen || playerRow.stepSent.note < 0)
+    {
+        retrigger.reset();
+        return;
+    }
+
+    bool fireEvent = false;
+    if (retrigger.firstEventPending)
+    {
+        retrigger.firstEventPending = false;
+        fireEvent = true;
+    }
+    else if (retrigger.skipFirstTick)
+    {
+        retrigger.skipFirstTick = false;
+        return;
+    }
+    else if (retrigger.countdown > 0)
+    {
+        --retrigger.countdown;
+    }
+
+    if (!fireEvent && retrigger.countdown == 0)
+        fireEvent = true;
+
+    if (!fireEvent)
+        return;
+
+    retrigger.countdown = retrigger.interval;
+
+    if (retrigger.mode == kRetriggerModeRising)
+    {
+        retrigger.currentVolume =
+          std::min<int>(100, retrigger.currentVolume + kRetriggerVelocityIncrement);
+    }
+    else if (retrigger.mode == kRetriggerModeFalling)
+    {
+        retrigger.currentVolume =
+          std::max<int>(0, retrigger.currentVolume - kRetriggerVelocityIncrement);
+    }
+
+    // Keep the stored step (including the Retrigger command) intact for note-off
+    // ownership and future events. Only sanitize the temporary dispatch copy.
+    strPlayer::strPlayerTrack::strSendStep retriggerStep = playerRow.stepSent;
+    retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_NONE;
+    retriggerStep.fx[retrigger.fxSlot].value = 0;
+
+    if (retrigger.mode != kRetriggerModeNormal)
+    {
+        if (isSampleInstrument(retriggerStep.instrument) && isSampleTrack(row))
+        {
+            retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_VOLUME;
+            retriggerStep.fx[retrigger.fxSlot].value = retrigger.currentVolume;
+        }
+        else
+        {
+            retriggerStep.volume = retrigger.currentVolume;
+        }
+    }
+
+    // A Retrigger event is a true replacement: release the previous note immediately
+    // before dispatching the next note-on. There is no half-interval note gate.
+    if (playerRow.noteOpen)
+        stopOpenNoteOnTrack(row, true);
+
+    sendNoteOn(row, &retriggerStep);
+    playerRow.noteOpen = 1;
+    playerRow.noteTimer = 0;
+    playerRow.noteLength = -1;
+    playerRow.stepOpen = 1;
+}
+#endif
 
 uint8_t Sequencer::getInstrumentVelo(uint8_t instrumentIdx)
 {
