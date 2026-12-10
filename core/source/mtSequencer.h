@@ -515,8 +515,9 @@ class Sequencer
                 uint8_t mode = 0;
                 uint16_t interval = 0;
                 uint16_t countdown = 0;
-                uint8_t baseVolume = 100;
+                uint8_t baseVolume = 100; // Immutable velocity reference for this source note.
                 uint8_t currentVolume = 100;
+                uint16_t eventCount = 0; // Discrete ramp position, reset for every activated note.
                 bool firstEventPending = false;
                 bool skipFirstTick = false;
 
@@ -529,6 +530,7 @@ class Sequencer
                     countdown = 0;
                     baseVolume = 100;
                     currentVolume = 100;
+                    eventCount = 0;
                     firstEventPending = false;
                     skipFirstTick = false;
                 }
