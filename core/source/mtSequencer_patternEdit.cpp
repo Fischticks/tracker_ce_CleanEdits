@@ -1017,7 +1017,7 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
                 uint8_t previousType = _fx->type;
 
                 #ifdef MOD_RETRIGGER_FX
-                _fx->type = clamp<int>(interfaceGlobals.fxNameToId(name), 0, FX_MAX);
+                _fx->type = clamp<int>(interfaceGlobals.fxNameToId(name), 0, fx.FX_TYPE_RETRIGGER);
 #else
                 _fx->type = clamp<int>(interfaceGlobals.fxNameToId(name), 0, 47);
 #endif
