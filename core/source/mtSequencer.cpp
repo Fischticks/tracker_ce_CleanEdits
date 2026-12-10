@@ -3905,16 +3905,32 @@ AUDIO_CORE_RAM void Sequencer::processRetriggerFx(uint8_t row)
 
     if (retrigger.mode != kRetriggerModeNormal)
     {
-        if (isSampleInstrument(retriggerStep.instrument) && isSampleTrack(row) &&
-            retriggerFxStillInStep)
+        if (isSampleInstrument(retriggerStep.instrument) && isSampleTrack(row))
         {
-            retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_VOLUME;
-            retriggerStep.fx[retrigger.fxSlot].value = retrigger.currentVolume;
+            if (retriggerFxStillInStep)
+            {
+                retriggerStep.fx[retrigger.fxSlot].type = fx.FX_TYPE_VOLUME;
+                retriggerStep.fx[retrigger.fxSlot].value = retrigger.currentVolume;
+            }
+            else
+            {
+                bool updatedVolumeFx = false;
+                for (uint8_t fxIndex = 0; fxIndex < kStepFxSlots; ++fxIndex)
+                {
+                    if (retriggerStep.fx[fxIndex].type == fx.FX_TYPE_VOLUME)
+                    {
+                        retriggerStep.fx[fxIndex].value = retrigger.currentVolume;
+                        updatedVolumeFx = true;
+                        break;
+                    }
+                }
+                if (!updatedVolumeFx)
+                    retriggerStep.volume = retrigger.currentVolume;
+            }
         }
         else
         {
-            // On FX-only activation the source note's FX slots belong to that note;
-            // use its per-note volume field instead of overwriting an unrelated FX.
+            // MIDI and synth destinations express velocity through the step volume field.
             retriggerStep.volume = retrigger.currentVolume;
         }
     }
