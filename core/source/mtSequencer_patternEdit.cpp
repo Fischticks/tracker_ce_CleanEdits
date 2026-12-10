@@ -187,7 +187,8 @@ uint8_t Sequencer::generateRandomFx()
     uint8_t retVal;
     for (uint8_t a = 0; a < 100; a++)
     {
-        retVal = utilMathRandom::random(fx.FX_TYPE_OFF + 1, FX_COUNT - FX_COUNT_HIDDEN_FXes + 1);
+        // Keep the pre-Retrigger random-FX range; Retrigger is an explicit user-selected FX only.
+        retVal = utilMathRandom::random(fx.FX_TYPE_OFF + 1, FX_COUNT - 2 + 1);
         if (retVal != fx.FX_TYPE_TEMPO && retVal != fx.FX_TYPE_BREAK_PATTERN // breaka nie chcemy
         )
             break;
