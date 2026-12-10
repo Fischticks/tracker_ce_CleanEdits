@@ -829,6 +829,8 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                           _fx.value >= 0x01 && _fx.value <= 0xC0;
                         if (!replacingActiveRetrigger)
                             killFxOnSlot(row, fxIndex);
+                        else if (playerRow.roll.fxSlot == fxIndex)
+                            playerRow.arp.reset();
                         playerRow.roll.reset();
                         activateRetriggerFx(row, fxIndex, _fx.value, stepSent, true);
                         atLeastOneFx = 1;
