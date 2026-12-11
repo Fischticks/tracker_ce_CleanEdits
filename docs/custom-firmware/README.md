@@ -180,7 +180,3 @@ The following overlaps are intentional and do not necessarily represent function
 | `core/interface/samplePlayback/fSamplePlay.cpp` | Boundary Capture, Lazy Chop | Shared preview hooks; separate session state and commit paths |
 
 See the [Feature Dependency and Source Lineage Matrix](feature-dependency-source-lineage.md) for PR-by-PR path lists.
-
-## Open investigations
-
-- [MDMULT `.psyn` load freeze](../investigations/mdmult-load-freeze/README.md): under investigation; no firmware change yet.

@@ -26,8 +26,11 @@
 ## Summary
 
 Shift + Pattern, pressed from the Pattern Editor, opens a category screen laid out like the Sample Recorder config screen.
-The category list is in column 0; the other seven columns operate the selected category. The only category today is
-**Pattern Settings**, with three value sliders:
+The category list is in column 0; the other seven columns operate the selected category. The screen now has two categories
+when Quantize is enabled: **Quantize** first, then **Pattern Settings**. With Quantize disabled, Pattern Settings is the
+only category.
+
+Pattern Settings has three value controls:
 
 | Column | Control | Range | Underlying setting (no copy is kept) |
 |---|---|---|---|
@@ -50,7 +53,7 @@ write the same state, so a change made in either place shows up in the other.
 - The screen polls its three values, so a pattern change while playing (or any other change) is reflected without reopening.
 - Pattern BPM: OFF is its own state. From OFF the first step up starts at the Project BPM; stepping down from 10 returns to
   OFF. Changes mark the pattern as changed. Tempo priority (Tempo FX, then Pattern BPM, then Project BPM), Tempo FX behaviour
-  and external-clock behaviour are those of the engine (`pattern-bpm.md`) and are not touched here.
+  and external-clock behaviour are those of the engine ([pattern-bpm.md](pattern-bpm.md)) and are not touched here.
 - Pattern divider: the Pattern Editor reads `patternDiv` into its cached `trackerPattern.stepDevider` every time it is
   opened, so the divider drawn in the editor is current when you return to it; no reload is needed.
 
@@ -59,31 +62,35 @@ write the same state, so a change made in either place shows up in the other.
 Definition: `MOD_PATTERN_SETTINGS`. Whether it is part of the default firmware is set in `custom-firmware.mk` (see
 [README.md](README.md)); this document does not repeat the default. Temporary combinations (run `make clean` first; an override
 replaces the whole default list for that build):
-```
+
+```sh
 make clean && make plus CUSTOM_DEFINES="-DMOD_PATTERN_SETTINGS"                          # Length + Divider
 make clean && make plus CUSTOM_DEFINES="-DMOD_PATTERN_SETTINGS -DMOD_PATTERN_BPM"        # + BPM slider (pattern file v8)
 ```
 
 - `MOD_PATTERN_SETTINGS` is independent. The BPM slider exists only when `MOD_PATTERN_BPM` is also defined; the engine does
   not depend on this screen, and this screen does not require the engine.
+- When `MOD_SHIFT_PATTERN_QUANTIZE` is enabled, the Quantize category is inserted before Pattern Settings and the Quantize
+  implementation requires `MOD_PATTERN_SETTINGS`.
 - Flag off: the new files compile to nothing and the guarded edits disappear; behaviour is stock Tracker CE.
 
 ## Category order and Quantize
 
-Quantize (Live Record) is a separate feature that is not part of this firmware yet. The intended order is
-**Quantize, then Pattern Settings**. The category table is deliberately a one-line list (`categoryNames[]` in
-`gShiftPattern.cpp`, `Category` enum in `shiftPattern.h`): adding Quantize means inserting it at index 0 and
-branching on `category` where the screen draws and handles its columns. No placeholder entry is shown today.
+The category order in the combined default build is **Quantize, then Pattern Settings**. Quantize is a separately switchable
+feature (`MOD_SHIFT_PATTERN_QUANTIZE`) implemented in
+[shift-pattern-quantize.md](shift-pattern-quantize.md). It reuses the Shift + Pattern screen and category selector; it is not
+a separate screen. Without the Quantize flag, the Pattern Settings screen retains its original single-category behavior.
 
 ## Integration points and future Tracker CE updates
 
-- One new directory, three new files; no existing screen's layout, handlers or tables were modified. The module is not added
-  to `Interface::modules[]` (that table only maps hardware buttons to screens); it is entered through a new event, in the
-  same way as the Image Viewer.
+- The Shift + Pattern module is entered through the event hook, rather than being added to `Interface::modules[]` (that table
+  maps hardware buttons to screens); this follows the Image Viewer pattern.
 - Existing source edits are small, bracketed by `#ifdef MOD_PATTERN_SETTINGS` where possible, and independent of each other:
-  an event constant, an event case, a three-line key-handler hook, and one method split.
+  an event constant, an event case, a key-handler hook, and the Pattern Editor method split.
 - Unavoidable couplings: the `functPattern()` hook in `fPatternEdit.cpp`, and `applyActualPatternLength()`, which must be
   kept in step with `setActualPatternLength()` if upstream changes what that function does.
+- Quantize adds further edits to the same screen/category infrastructure. See its source-file map and the central
+  [Feature Dependency and Source Lineage Matrix](feature-dependency-source-lineage.md) before porting either feature.
 
 ## Deviations from the specification
 
@@ -96,30 +103,27 @@ branching on `category` where the screen draws and handles its columns. No place
 2. **Labels are "Length", "Divider" and "BPM"**, not "Pattern Divider" / "Pattern BPM". The columns are 94 px wide and the
    two-line labels use the small font; the longer names are unlikely to fit. Not verified on hardware; they are three string
    constants in `gShiftPattern.cpp`.
-3. **Only Pattern Settings is present as a category** (see above), so it is currently the first and only entry rather than the
-   second.
-4. **No Page 4 BPM UI to relocate or remove**: this repository never had one.
-5. Values are shown in decimal. The Pattern Editor's own length display follows the hex/decimal numbering option; this screen
+3. Values are shown in decimal. The Pattern Editor's own length display follows the hex/decimal numbering option; this screen
    does not.
-6. Not implemented because the specification does not ask for them: transport (Play/Stop) and pad handling on this screen.
+4. Not implemented because the specification does not ask for them: transport (Play/Stop) and pad handling on this screen.
 
 ## Display repair: missing bottom-row labels and clipped category name
 
 Symptoms on the first build: the category name was cut off in the selector and the bottom row (Length / Divider / BPM names
 and their values) was not visible, although the sliders worked.
 
-Root cause (in `gShiftPattern.cpp`, `showDefaultScreen()`): the eight bottom labels are created without `controlStyleShow`
-and are only drawn after `display.setControlShow()`. The screen assigned texts to them but never showed them, and it called
-`setControlStyle()`, which replaces the whole style word (and so clears the show bit). The Sample Recorder, which this layout
-copies, finishes its screen setup with `setControlShow()` + `refreshControl()` on all eight labels. The text assignments were
-correct; they were simply never drawn.
+Root cause (in `gShiftPattern.cpp`, `showDefaultScreen()`): the eight bottom labels are created without
+`controlStyleShow` and are only drawn after `display.setControlShow()`. The screen assigned texts to them but never showed
+them, and it called `setControlStyle()`, which replaces the whole style word (and so clears the show bit). The Sample Recorder,
+which this layout copies, finishes its screen setup with `setControlShow()` + `refreshControl()` on all eight labels. The text
+assignments were correct; they were simply never drawn.
 
 Fixes: all eight labels are shown and refreshed at the end of `showDefaultScreen()`; the name line uses `Font3` and the value
 line `Font2` through `setControlStyle2()` as in the Sample Recorder; unused columns are drawn as empty inactive buttons. The
 selector entry is the short name **Pattern** (the 100 px column cannot hold "Pattern Settings", the longest Sample Recorder
-entry is "Line In (L)"); the full name remains the screen title. Quantize is planned as the entry in front of it ("Quantize"
-fits). Not verified on hardware.
+entry is "Line In (L)"); the full name remains the screen title. Quantize is the entry in front of it ("Quantize" fits).
 
 ## Verification
 
-See the pull request description for the builds and checks that were actually run. Behaviour on hardware has not been tested.
+See the relevant pull-request descriptions for the builds and checks that were actually run. Hardware behavior has not been
+tested in the original Pattern Settings PR; later user validation should be recorded separately.
