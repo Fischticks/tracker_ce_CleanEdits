@@ -553,7 +553,7 @@ class InterfaceGlobals
         &fxNames[39][0], &fxNames[40][0], &fxNames[41][0], &fxNames[42][0],
         &fxNames[43][0], &fxNames[44][0], &fxNames[45][0], &fxNames[46][0], &fxNames[47][0]
 #ifdef MOD_RETRIGGER_FX
-        , &fxNames[46][0]
+        , &fxNames[48][0]
 #endif
     };
 
@@ -608,7 +608,7 @@ class InterfaceGlobals
         &fxShortNames[46][0],
         &fxShortNames[47][0]
 #ifdef MOD_RETRIGGER_FX
-        , &fxShortNames[46][0]
+        , &fxShortNames[48][0]
 #endif
     };
 
