@@ -48,7 +48,10 @@ void cShiftPattern::setPatternLength(uint8_t length)
 
     // The Pattern Editor's own setter: lengths of all eight sample tracks, cached length, cursor clamp and
     // the pattern's changed flag. Its display refresh is skipped because the editor is not on screen.
+    const uint8_t previousLength = getPatternLength();
     patternEditor.applyActualPatternLength(length - 1);
+    if (length != previousLength)
+        sequencer.requestPatternLengthRestart();
 }
 
 // Pattern divider: project setting mtProject.values.patternDiv, stored zero based (user value = stored + 1).
@@ -67,6 +70,28 @@ void cShiftPattern::setPatternDivider(uint8_t divider)
     mtProject.values.patternDiv = divider - 1;
     // The Pattern Editor derives trackerPattern.stepDevider from this value every time it is opened.
     newFileManager.setProjectStructChanged();
+}
+
+uint8_t cShiftPattern::getMasterLength()
+{
+    return Sequencer::getPatternMasterLength(sequencer.getPatternToUI());
+}
+
+void cShiftPattern::setMasterLength(uint8_t multiplier)
+{
+    Sequencer::setPatternMasterLength(sequencer.getPatternToUI(), multiplier);
+    newFileManager.setActualPatternStructChanged();
+}
+
+uint8_t cShiftPattern::getPatternChange()
+{
+    return Sequencer::getPatternChange(sequencer.getPatternToUI());
+}
+
+void cShiftPattern::setPatternChange(uint8_t mode)
+{
+    Sequencer::setPatternChange(sequencer.getPatternToUI(), mode);
+    newFileManager.setActualPatternStructChanged();
 }
 
 #ifdef MOD_PATTERN_BPM
@@ -163,7 +188,9 @@ bool cShiftPattern::isColumnSelectable(uint8_t column) const
     {
         case kColCategory:
         case kColLength:
-        case kColDivider: return true;
+        case kColDivider:
+        case kColMasterLength:
+        case kColPatternChange: return true;
 #ifdef MOD_PATTERN_BPM
         case kColBpm: return true;
 #endif
@@ -259,6 +286,8 @@ void cShiftPattern::resetSelectedValue(uint8_t column)
     {
         case kColLength: setPatternLength(32); break;
         case kColDivider: setPatternDivider(4); break;
+        case kColMasterLength: setMasterLength(1); break;
+        case kColPatternChange: setPatternChange(Sequencer::kPatternChangeNormal); break;
 #ifdef MOD_PATTERN_BPM
         case kColBpm: setBpm(0); break; // OFF follows the Project BPM
 #endif
@@ -294,6 +323,29 @@ void cShiftPattern::changeSelectedValue(int16_t value)
             if (next != getPatternDivider())
             {
                 setPatternDivider(next);
+            }
+            break;
+        }
+        case kColMasterLength:
+        {
+            const int16_t next =
+              clamp<int>((int)getMasterLength() + value,
+                         Sequencer::kMasterLengthMin,
+                         Sequencer::kMasterLengthMax);
+            if (next != getMasterLength())
+            {
+                setMasterLength(next);
+            }
+            break;
+        }
+        case kColPatternChange:
+        {
+            const int16_t next = clamp<int>((int)getPatternChange() + value,
+                                            Sequencer::kPatternChangeNormal,
+                                            Sequencer::kPatternChangeConditionReset);
+            if (next != getPatternChange())
+            {
+                setPatternChange(next);
             }
             break;
         }

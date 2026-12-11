@@ -337,20 +337,26 @@ void cFileManager::startRequestedPatternLoad()
         return;
     }
 
-    DISABLE_GLOBAL_INTERRUPTS();
-    uint8_t index = requestedPattern;
-    requestedPattern = 0;
-    ENABLE_GLOBAL_INTERRUPTS();
-
-    stopAutosave(); // TODO: sprawdzic czy nie opoznia ladowania patternu
-
-    // to wyjatek który moze byc wywolywany podczas exportu songa
+    // Do not consume the request until the File Manager can accept it. The sequencer can
+    // request a destination from the audio callback while another SD operation is active;
+    // dropping that request leaves the preload buffer holding the wrong pattern.
     if (status != fmIdle && status != fmExportingSoundSong && status != fmExportingSoundSongStems &&
         status != fmSavingProjectToWorkspace)
         return;
     if (currentOperation != fmNoOperation && currentOperation != fmExportSound &&
         currentOperation != fmSaveWorkspaceProject)
         return;
+
+    DISABLE_GLOBAL_INTERRUPTS();
+    uint8_t index = requestedPattern;
+    requestedPattern = 0;
+    ENABLE_GLOBAL_INTERRUPTS();
+
+    // A request may have been cleared by a competing consumer before the critical section.
+    if (index == 0)
+        return;
+
+    stopAutosave(); // TODO: sprawdzic czy nie opoznia ladowania patternu
 
     currentPattern = index;
 

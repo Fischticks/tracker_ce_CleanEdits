@@ -309,17 +309,25 @@ const char* const fxDescriptions[FX_COUNT] = {
     "\nAfter 057B, inversions:"
     "\n038: Maj/1st  059: Maj/2nd"
     "\n049: Min/1st  058: Min/2nd",
-    // Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
-    "Destination: Pattern \n\n"
-    "Breaks current pattern playback and jumps to the next pattern.",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_STEP_JUMP,
+    "Destination: Track \n\n"
+    "Schedules the next step position for this track after the current step completes. "
+    "Values 1–128 select the destination step.",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_CONDITION,
+    "Destination: Track \n\n"
+    "Applies an independent probability or counted Play/Skip condition to this step. "
+    "Does not change note duration or stock Chance grouping.",
 #ifdef MOD_RETRIGGER_FX
     // Sequencer::strFxConsts::enFxType::FX_TYPE_RETRIGGER,
-    "Destination: Sample, Synth, MIDI \n\n"
+    "Destination: Pattern \n\n"
     "Repeats the active note at an interval of 3 uSteps per displayed hexadecimal interval unit. "
     "Normal preserves velocity; Rising increases velocity by 8 percentage points per event; Falling decreases it by 8. "
     "Mode is shown by R (Rising) or F (Falling). The prior note is released immediately before each replacement note. "
-    "No half-interval note gate is used."
+    "No half-interval note gate is used.",
 #endif
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
+    "Destination: Pattern \n\n"
+    "Breaks current pattern playback and jumps to the next pattern."
 };
 #else
 const char* const fxDescriptions[FX_COUNT] = {
@@ -591,17 +599,25 @@ const char* const fxDescriptions[FX_COUNT] = {
     "\nAfter 057B, inversions:"
     "\n038: Maj/1st  059: Maj/2nd"
     "\n049: Min/1st  058: Min/2nd",
-    // Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
-    "Destination: Pattern \n\n"
-    "Breaks current pattern playback and jumps to the next pattern.",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_STEP_JUMP,
+    "Destination: Track \n\n"
+    "Schedules the next step position for this track after the current step completes. "
+    "Values 1–128 select the destination step.",
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_CONDITION,
+    "Destination: Track \n\n"
+    "Applies an independent probability or counted Play/Skip condition to this step. "
+    "Does not change note duration or stock Chance grouping.",
 #ifdef MOD_RETRIGGER_FX
     // Sequencer::strFxConsts::enFxType::FX_TYPE_RETRIGGER,
-    "Destination: Sample, MIDI \n\n"
+    "Destination: Pattern \n\n"
     "Repeats the active note at an interval of 3 uSteps per displayed hexadecimal interval unit. "
     "Normal preserves velocity; Rising increases velocity by 8 percentage points per event; Falling decreases it by 8. "
     "Mode is shown by R (Rising) or F (Falling). The prior note is released immediately before each replacement note. "
-    "No half-interval note gate is used."
+    "No half-interval note gate is used.",
 #endif
+    // Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
+    "Destination: Pattern \n\n"
+    "Breaks current pattern playback and jumps to the next pattern."
 };
 #endif
 

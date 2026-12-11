@@ -187,10 +187,12 @@ class Sequencer
             FX_TYPE_R7,
             FX_TYPE_R8,
             FX_TYPE_R9,
+// Preserve all stock IDs (0–50); Pattern Flow control FX occupy 51–52.
+            FX_TYPE_STEP_JUMP = 51,
+            FX_TYPE_CONDITION = 52,
 #ifdef MOD_RETRIGGER_FX
-            FX_TYPE_RETRIGGER,
+            FX_TYPE_RETRIGGER = 53,
 #endif
-
         };
 
         enum enRollPeriod
@@ -384,6 +386,13 @@ class Sequencer
         // Actual pattern timeline, independent of track-local Performance loops.
         uint16_t patternPosition = 0;
 
+        // Master Length progress is counted in completed natural physical pattern cycles.
+        uint8_t masterLengthCyclesCompleted = 0;
+        uint8_t masterLengthActive = 1;
+        bool masterLengthInitialPartialCycle = false;
+        bool conditionResetEvent = false;
+        bool patternLengthRestartPending = false;
+
         bool breakPattern = 0; // stops pattern after current step
         bool endOfPattern = false;
 
@@ -488,6 +497,13 @@ class Sequencer
             uint8_t cancelStep = 0;
             uint32_t passCount = 0;
             bool lastCondFired = true;
+
+            // Pattern Flow Control state is deliberately separate from stock Chance state.
+            uint32_t conditionFxPhase = 0;
+            bool conditionFxEvaluated = false;
+            bool conditionFxResult = true;
+            bool pendingStepJump = false;
+            uint8_t pendingStepJumpDestination = 0;
 
             struct strRollFx
             {
@@ -856,6 +872,7 @@ class Sequencer
     void clearSingleTrack(strPattern::strTrack* track);
     void clearPattern(strPattern* patt);
     void setPatternHeader(strPattern* patt);
+    void requestPatternLengthRestart();
     void clearStep(strPattern::strTrack::strStep*);
     void clearStep(strPattern::strTrack::strStep* step, uint8_t);
     void clearSelected(strSelection* sel, uint8_t elements);
@@ -997,6 +1014,40 @@ class Sequencer
         player.preRollMetronomeEndCalback = preRollMetronomeEndCalback;
     };
 
+    // Per-pattern Master Length uses the historical Master Multiplier byte in rezerwa1.
+    // Raw 0–7 represent 1×–8×; legacy version-7 values 0–3 remain compatible.
+    static constexpr uint8_t kMasterLengthMin = 1;
+    static constexpr uint8_t kMasterLengthMax = 8;
+    static uint8_t getPatternMasterLength(const strPattern* p)
+    {
+        return p->rezerwa1 <= (kMasterLengthMax - 1) ? p->rezerwa1 + 1 : kMasterLengthMin;
+    }
+    static void setPatternMasterLength(strPattern* p, uint8_t value)
+    {
+        if (value < kMasterLengthMin)
+            value = kMasterLengthMin;
+        else if (value > kMasterLengthMax)
+            value = kMasterLengthMax;
+        p->rezerwa1 = value - 1;
+    }
+
+    // Pattern Change is pattern-level metadata in rezerwa4: 0 = Normal, 1 = Cond.Reset.
+    // Unknown values safely fall back to Normal.
+    static constexpr uint8_t kPatternChangeNormal = 0;
+    static constexpr uint8_t kPatternChangeConditionReset = 1;
+    static uint8_t getPatternChange(const strPattern* p)
+    {
+        return p->rezerwa4 == kPatternChangeConditionReset
+                 ? kPatternChangeConditionReset
+                 : kPatternChangeNormal;
+    }
+    static void setPatternChange(strPattern* p, uint8_t mode)
+    {
+        p->rezerwa4 = mode == kPatternChangeConditionReset
+                        ? kPatternChangeConditionReset
+                        : kPatternChangeNormal;
+    }
+
 #ifdef MOD_PATTERN_BPM
     // Per-pattern BPM, stored in strPattern::rezerwa2/rezerwa3 (little endian). 0 = OFF (use Project BPM).
     static constexpr uint16_t kPatternBpmMin = 10;
@@ -1043,6 +1094,9 @@ class Sequencer
     void reset_actual_pos(uint8_t row, uint8_t delta = 0);
     void resetChanceState(void);
     bool evaluateChanceFx(uint8_t row, uint8_t value);
+    bool evaluateChanceFxReadOnly(uint8_t row, uint8_t value);
+    void resetPatternFlowTrackState(void);
+    bool evaluateConditionFx(uint8_t row, uint8_t value);
 
     void play_microStep(int row);
     void inc_uStep(uint8_t row);
