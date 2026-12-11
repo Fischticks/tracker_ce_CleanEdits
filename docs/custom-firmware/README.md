@@ -59,7 +59,7 @@ make clean && make plus CUSTOM_DEFINES=""
 
 ## Compile-time optional features
 
-The following six definitions are present in the current `custom-firmware.mk` default list.
+The following seven definitions are present in the current `custom-firmware.mk` default list.
 
 | Feature | Definition | Default build | Requires | Documentation |
 |---|---|---|---|---|
@@ -69,6 +69,7 @@ The following six definitions are present in the current `custom-firmware.mk` de
 | Lazy Chop | `MOD_LAZY_CHOP` | Enabled | — | [lazy-chop.md](lazy-chop.md) |
 | Shift + Pattern: Quantize | `MOD_SHIFT_PATTERN_QUANTIZE` | Enabled | `MOD_PATTERN_SETTINGS`; works with or without Pattern BPM | [shift-pattern-quantize.md](shift-pattern-quantize.md) |
 | MIDI Slot Select | `MOD_MIDI_SLOT_SELECT` | Enabled | — | [midi-slot-select.md](midi-slot-select.md) |
+| Retrigger FX | `MOD_RETRIGGER_FX` | Enabled | — | [retrigger-fx.md](retrigger-fx.md) |
 
 ## Unconditionally integrated firmware additions
 
@@ -97,6 +98,7 @@ Detailed records:
   either is enabled, `samplePlayback/previewSession.*` is compiled as shared support.
 - Quantize adds a category to the Shift + Pattern screen and therefore requires
   `MOD_PATTERN_SETTINGS`. It does not require Pattern BPM or either sample-playback feature.
+- Retrigger FX (`MOD_RETRIGGER_FX`) adds independent per-track timing and true note replacement. It shares sequencer infrastructure with Roll and Arp but does not require the other custom features.
 - MIDI Slot Select is independent. Its six-byte global MIDI configuration extension is
   unconditional, so the EEPROM layout is the same with the flag on or off; the runtime setting
   defaults Off.
@@ -180,3 +182,7 @@ The following overlaps are intentional and do not necessarily represent function
 | `core/interface/samplePlayback/fSamplePlay.cpp` | Boundary Capture, Lazy Chop | Shared preview hooks; separate session state and commit paths |
 
 See the [Feature Dependency and Source Lineage Matrix](feature-dependency-source-lineage.md) for PR-by-PR path lists.
+
+## Retrigger FX
+
+Retrigger is an optional Pattern FX enabled in the default build for Original Tracker, Tracker+ and Tracker Mini. It supports Normal, Rising and Falling modes with independent per-track timing. See [Retrigger FX documentation](retrigger-fx.md) for its encoding, velocity behavior, lifecycle and validation details.
