@@ -1052,11 +1052,10 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
 
                 uint8_t previousType = _fx->type;
 
-                #ifdef MOD_RETRIGGER_FX
-                _fx->type = clamp<int>(interfaceGlobals.fxNameToId(name), 0, fx.FX_TYPE_RETRIGGER);
-#else
+                // nextName is already clamped to the visible FX registry range.
+                // Resolve the selected UI index to its internal FX ID (including
+                // Pattern Flow control FX and optional Retrigger) without numeric-ID clamping.
                 _fx->type = interfaceGlobals.fxNameToId(nextName);
-#endif
 
                 if (previousType != _fx->type && !isMultiSelection())
                 {
