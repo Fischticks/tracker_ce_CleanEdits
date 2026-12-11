@@ -187,6 +187,9 @@ class Sequencer
             FX_TYPE_R7,
             FX_TYPE_R8,
             FX_TYPE_R9,
+#ifdef MOD_RETRIGGER_FX
+            FX_TYPE_RETRIGGER,
+#endif
 
             // Preserve all stock IDs (0–50); custom control FX use the reserved extension IDs.
             FX_TYPE_STEP_JUMP = 51,
@@ -520,6 +523,36 @@ class Sequencer
                     period = fx.ROLL_PERIOD_NONE;
                 }
             } roll;
+
+#ifdef MOD_RETRIGGER_FX
+            struct strRetriggerFx
+            {
+                bool isOn = false;
+                uint8_t fxSlot = 0;
+                uint8_t mode = 0;
+                uint16_t interval = 0;
+                uint16_t countdown = 0;
+                uint8_t baseVolume = 100; // Captured starting-volume reference for this activation.
+                uint8_t currentVolume = 100;
+                uint16_t eventCount = 0; // Discrete ramp position, reset for every activated note.
+                bool firstEventPending = false;
+                bool skipFirstTick = false;
+
+                void reset()
+                {
+                    isOn = false;
+                    fxSlot = 0;
+                    mode = 0;
+                    interval = 0;
+                    countdown = 0;
+                    baseVolume = 100;
+                    currentVolume = 100;
+                    eventCount = 0;
+                    firstEventPending = false;
+                    skipFirstTick = false;
+                }
+            } retrigger;
+#endif
 
             struct strArpFx
             {
@@ -1082,6 +1115,12 @@ class Sequencer
     void killFxOnSlot(uint8_t row, uint8_t slot);
     uint8_t getRollType(uint8_t value);
     uint8_t getRollVelo(uint8_t, const strPlayer::strPlayerTrack::strSendStep* const sendStep);
+#ifdef MOD_RETRIGGER_FX
+    void activateRetriggerFx(
+      uint8_t row, uint8_t slot, uint8_t encodedValue,
+      const strPlayer::strPlayerTrack::strSendStep& baseStep, bool firstEvent);
+    void processRetriggerFx(uint8_t row);
+#endif
 
     uint8_t rollValToVolumeOption(uint8_t);
     int8_t rollValToPeriod(int8_t rollVal);

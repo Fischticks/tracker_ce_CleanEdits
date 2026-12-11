@@ -408,6 +408,9 @@ class InterfaceGlobals
         Sequencer::strFxConsts::enFxType::FX_TYPE_MIDI_CHORD,
         Sequencer::strFxConsts::enFxType::FX_TYPE_STEP_JUMP,
         Sequencer::strFxConsts::enFxType::FX_TYPE_CONDITION,
+#ifdef MOD_RETRIGGER_FX
+        Sequencer::strFxConsts::enFxType::FX_TYPE_RETRIGGER,
+#endif
         Sequencer::strFxConsts::enFxType::FX_TYPE_BREAK_PATTERN,
 
     };
@@ -470,7 +473,11 @@ class InterfaceGlobals
                                                                   "0 - MIDI Chord",
                                                                   "Q - Step Jump",
                                                                   "K - Condition FX",
-                                                                  "x - Break pattern" };
+#ifdef MOD_RETRIGGER_FX
+                                                                  "T - Retrigger",
+#endif
+                                                                  "x - Break pattern"
+    };
 
     static constexpr char fxShortNames[FX_COUNT][FX_NAME_SIZE + 4] = { "None",
                                                                        "Off",
@@ -528,7 +535,11 @@ class InterfaceGlobals
                                                                        "MIDI Chord",
                                                                        "Step Jump",
                                                                        "Condition FX",
-                                                                       "Break pattern" };
+#ifdef MOD_RETRIGGER_FX
+                                                                       "Retrigger",
+#endif
+                                                                       "Break pattern"
+    };
 
     static constexpr const char* ptrAllFxNames[FX_COUNT + 1] = {
         rndFxName,       &fxNames[0][0],  &fxNames[1][0],  &fxNames[2][0],  &fxNames[3][0],
@@ -541,6 +552,9 @@ class InterfaceGlobals
         &fxNames[34][0], &fxNames[35][0], &fxNames[36][0], &fxNames[37][0], &fxNames[38][0],
         &fxNames[39][0], &fxNames[40][0], &fxNames[41][0], &fxNames[42][0],
         &fxNames[43][0], &fxNames[44][0], &fxNames[45][0], &fxNames[46][0], &fxNames[47][0]
+#ifdef MOD_RETRIGGER_FX
+        , &fxNames[46][0]
+#endif
     };
 
     static constexpr const char* ptrAllFxNamesShort[FX_COUNT + 1] = {
@@ -593,6 +607,9 @@ class InterfaceGlobals
         &fxShortNames[45][0],
         &fxShortNames[46][0],
         &fxShortNames[47][0]
+#ifdef MOD_RETRIGGER_FX
+        , &fxShortNames[46][0]
+#endif
     };
 
     static constexpr const char* const* ptrFxNames = &ptrAllFxNames[1];

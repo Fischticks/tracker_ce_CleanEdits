@@ -131,8 +131,16 @@ const uint8_t PATTERN_INDEX_MIN = 1;
 const uint8_t PATTERN_INDEX_MAX = 255;
 
 const uint8_t FX_MAX = 49;
+#ifdef MOD_RETRIGGER_FX
+const uint8_t FX_COUNT = 47;
+#else
 const uint8_t FX_COUNT = 48;
+#endif
+#ifdef MOD_RETRIGGER_FX
+const uint8_t FX_COUNT_HIDDEN_FXes = 1; // Keep Break Pattern hidden; Retrigger is now the final visible FX.
+#else
 const uint8_t FX_COUNT_HIDDEN_FXes = 1; // ile fxów na końcu listy jest ukrytych
+#endif
 
 const uint8_t FX_VALUE_MAX = 127;
 
