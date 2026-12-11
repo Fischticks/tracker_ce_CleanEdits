@@ -132,7 +132,7 @@ const uint8_t PATTERN_INDEX_MAX = 255;
 
 const uint8_t FX_MAX = 49;
 #ifdef MOD_RETRIGGER_FX
-const uint8_t FX_COUNT = 47;
+const uint8_t FX_COUNT = 49;
 #else
 const uint8_t FX_COUNT = 48;
 #endif
