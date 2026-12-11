@@ -187,13 +187,12 @@ class Sequencer
             FX_TYPE_R7,
             FX_TYPE_R8,
             FX_TYPE_R9,
-#ifdef MOD_RETRIGGER_FX
-            FX_TYPE_RETRIGGER,
-#endif
-
-            // Preserve all stock IDs (0–50); custom control FX use the reserved extension IDs.
+// Preserve all stock IDs (0–50); Pattern Flow control FX occupy 51–52.
             FX_TYPE_STEP_JUMP = 51,
             FX_TYPE_CONDITION = 52,
+#ifdef MOD_RETRIGGER_FX
+            FX_TYPE_RETRIGGER = 53,
+#endif
         };
 
         enum enRollPeriod
